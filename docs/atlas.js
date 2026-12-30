@@ -131,6 +131,9 @@ export function scale(k,n,us=false){
   return n
 }
 export const unit=(k,us=false)=>({c:us?'°F':'°C',wind:us?'mph':'km/h',humidity:'%',msl:us?'inHg':'hPa',cloud:'%'})[k]
+export function deltaUnit(k,us,lang){
+  return k==='humidity'||k==='cloud'?(lang===2?'نقطة مئوية':'pp'):unit(k,us)
+}
 export function comparePoints(k,current,reference,us=false){
   need(whole(current.run)&&current.run===reference.run&&whole(current.time)&&current.time===reference.time)
   if(!finite(current[k])||!finite(reference[k]))return null

@@ -345,3 +345,13 @@ tr.selected{background:var(--tint)}
   .slim [data-ico=info]{width:15px}
   .layers{grid-template-columns:1fr .81fr 1.12fr 1.1fr .94fr}
 }
+.hero-number.compact.interval{font-size:clamp(1.55rem,2.1vw,2.05rem)}
+#map-value.interval{font-size:.82rem}
+#pin-status{font-size:.79rem;color:var(--sub);margin-top:6px}
+.delta{flex-wrap:wrap}
+#difference{margin-inline-start:auto}
+@media(max-width:445px){
+  .hero-number.compact.interval{font-size:1.5rem}
+  .map-stamp:has(.interval){flex-wrap:wrap;gap:2px 6px}
+  .map-stamp:has(.interval) #map-time{border:0;padding:0}
+}

@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {dataset} from '../docs/data/archive.js'
-import {decodeAtlas,field,legend,lookup,pointAt} from '../docs/atlas.js'
+import {decodeAtlas,field,legend,lookup,pointAt,unit,deltaUnit,format} from '../docs/atlas.js'
 import {viewport} from '../docs/flow.js'
-import {renderPixels,zoomCamera,nudge,seriesScale} from '../docs/map.js'
+import {renderPixels,zoomCamera,nudge,seriesScale,chartDomain,markerState} from '../docs/map.js'
 
 const g=await decodeAtlas(dataset,await readFile(new URL('../docs/data/archive.bin',import.meta.url)),dataset.run+72*3600000)
 test('Raster pixel centres match the model sample at the inverse-projected coordinate for every layer',()=>{
@@ -50,4 +50,43 @@ test('Graph includes both curves, non-zero padding for a flat series, and every 
   const {lo,hi}=seriesScale([[0,0,0]])
   assert.ok(lo<0&&hi>0)
   assert.throws(()=>seriesScale([[undefined,NaN,null]]))
+})
+
+test('Chart bounds preserve small signs from the source without converting twice',()=>{
+  const at=(lat,lon)=>g.times.map((_,i)=>pointAt(g,i,lat,lon))
+  const cases=[
+    [35.47,44.14,5,'cloud','<0.1'],[37.83,46.29,9,'c','<0.1'],
+    [27.43,56.27,6,'wind','<0.1'],[33.40,51.67,12,'c','−0.1 < x < 0']
+  ]
+  for(const [lat,lon,i,k,reading] of cases){
+    const series=at(lat,lon)
+    const {labels}=chartDomain(k,[series],false)
+    assert.equal(format(k,series[i][k],false),reading)
+    assert.ok(labels.includes(reading),k+' minimum')
+    const imperial=chartDomain(k,[series],true)
+    assert.deepEqual(imperial.labels,[Math.min(...series.map(p=>p[k])),Math.max(...series.map(p=>p[k]))].map(n=>format(k,n,true)))
+  }
+  assert.throws(()=>chartDomain('c',[[{c:null},{c:0}]],false))
+})
+test('Percentage points express absolute differences while values retain percent',()=>{
+  for(const k of ['humidity','cloud']){
+    assert.equal(unit(k,true),'%')
+    assert.equal(deltaUnit(k,false,2),'نقطة مئوية')
+    assert.equal(deltaUnit(k,true,3),'pp')
+  }
+  for(const k of ['msl','c','wind'])for(const us of [false,true]){
+    assert.equal(deltaUnit(k,us,2),unit(k,us))
+  }
+})
+test('A second map marker is accounted for when too close or outside, without shifting its coordinates',()=>{
+  const p=[33.32,44.37],near=[33.75,44.64],far=[24.7,46.7]
+  const view=zoomCamera(g,364,384,1,p)
+  assert.equal(markerState(view,p,null).status,'absent')
+  assert.equal(markerState(view,p,p).status,'same')
+  assert.equal(markerState(view,p,near).status,'near')
+  assert.equal(markerState(zoomCamera(g,364,384,4,p),p,far).status,'outside')
+  const shown=markerState(view,p,[30.51,47.78])
+  assert.equal(shown.status,'shown')
+  assert.equal(shown.x,view.x(47.78))
+  assert.equal(shown.y,view.y(30.51))
 })

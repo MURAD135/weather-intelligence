@@ -1,7 +1,7 @@
 // Regional sample, projected onto a plate carrée centred on the model domain.
 // Only labels and boundaries are drawn as vectors. The field is sampled in degrees.
-import {sample,viewport,clamp,advect} from './flow.js'
-import {legend,pointAt,format,scale} from './atlas.js'
+import {sample,viewport,clamp,advect,anchorMarker} from './flow.js'
+import {legend,pointAt,format} from './atlas.js'
 import {region} from './region.js'
 import {places} from './places.js'
 
@@ -131,11 +131,19 @@ function labels(ctx,cam,g,state,occupied){
     write(value,pin?11:9,'ltr')
   }
   const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1]
+  const pin=markerState(cam,point,other)
+  if(pin.status==='shown')occupied.push([pin.x-12,pin.y-12,pin.x+12,pin.y+12])
   draw(point,1)
-  if(other&&!same(other,point))draw(other,2)
+  if(pin.status==='shown')draw(other,2)
   for(const p of places)if(!same(p,point)&&!same(p,other))draw(p,0)
   ctx.restore()
-  return hits
+  return {hits,status:pin.status}
+}
+
+export function markerState(cam,point,other){
+  if(other&&other[0]===point[0]&&other[1]===point[1])return {status:'same'}
+  const convert=p=>p&&({lat:p[0],lon:p[1]})
+  return anchorMarker(cam,convert(other),convert(point))
 }
 
 function arrows(ctx,g,cam,f){
@@ -231,8 +239,10 @@ export function createMap(canvas,particles,g){
       const r=node.getBoundingClientRect()
       occupied.push([r.left-rect.left-3,r.top-rect.top-3,r.right-rect.left+3,r.bottom-rect.top+3])
     }
-    hits=labels(ctx,cam,g,state,occupied)
+    const rendered=labels(ctx,cam,g,state,occupied)
+    hits=rendered.hits
     if(state.flow&&!document.hidden)flow(frame,occupied)
+    return rendered.status
   }
   function pick(clientX,clientY){
     if(!cam)return null
@@ -262,22 +272,28 @@ export function seriesScale(series){
   const pad=min===max?1:(max-min)*.12
   return {lo:min-pad,hi:max+pad}
 }
+// All display units used here are increasing affine transforms. Plot in native
+// units and format both limits exactly as the point and table are formatted.
+export function chartDomain(k,records,us){
+  const lists=records.map(list=>list.map(p=>p[k]))
+  if(!lists.every(list=>list.every(finite)))throw Error('Incomplete graph')
+  const {lo,hi}=seriesScale(lists)
+  const min=Math.min(...lists.flat()),max=Math.max(...lists.flat())
+  return {lists,lo,hi,min,max,labels:[format(k,min,us),format(k,max,us)]}
+}
 export function drawChart(canvas,k,i,records,other,us){
   const {width:w,height:h}=canvas.getBoundingClientRect()
   if(w<10||h<10)return
   const palette=getComputedStyle(canvas),color=v=>palette.getPropertyValue('--'+v).trim()
   const ctx=size(canvas,w,h)
   ctx.clearRect(0,0,w,h)
-  const lists=[records,other].filter(Boolean).map(list=>list.map(point=>scale(k,point[k],us)))
-  const {lo,hi}=seriesScale(lists)
-  const plotMin=Math.min(...lists.flat()),plotMax=Math.max(...lists.flat())
-  const precision=k==='msl'&&us?2:1
-  const tick=n=>String(+n.toFixed(precision))
+  const {lists,lo,hi,min:plotMin,max:plotMax,labels}=chartDomain(k,[records,other].filter(Boolean),us)
+  const tick=n=>n===plotMin?labels[0]:labels[1]
   ctx.font='570 11px Vazirmatn,"Segoe UI",sans-serif'
   ctx.direction='ltr';ctx.textAlign='right';ctx.textBaseline='middle'
   const gutter=Math.ceil(Math.max(ctx.measureText(tick(plotMin)).width,ctx.measureText(tick(plotMax)).width))+9
   const x=j=>gutter+(w-gutter-10)*j/(records.length-1),y=n=>6+(hi-n)/(hi-lo)*(h-32)
-  for(const n of new Set([plotMin,plotMax])){
+  for(const n of new Set(labels[0]===labels[1]?[plotMin]:[plotMin,plotMax])){
     ctx.strokeStyle=color('line');ctx.lineWidth=1
     ctx.beginPath();ctx.moveTo(x(0),y(n));ctx.lineTo(w,y(n));ctx.stroke()
     ctx.fillStyle=color('sub');ctx.fillText(tick(n),gutter-7,y(n))

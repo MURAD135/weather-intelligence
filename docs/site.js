@@ -1,5 +1,5 @@
 import {dataset} from './data/archive.js'
-import {loadGrid,age,pointAt,legend,search,unit,format,scale,comparePoints,degree} from './atlas.js'
+import {loadGrid,age,pointAt,legend,search,unit,format,deltaUnit,comparePoints,degree} from './atlas.js'
 import {createMap,nudge,drawLegend,drawChart} from './map.js'
 import {places} from './places.js'
 import {words} from './words.js'
@@ -95,7 +95,11 @@ function selectTime(i){
 }
 function draw(){
   if(!grid||!current||document.hidden||modal.open)return
-  map.draw({...state,pointName:t('selected')})
+  if(age(dataset,state.i)==='invalid'){unavailable();return}
+  const status=map.draw({...state,pointName:t('selected')})
+  const explain=['near','outside','same'].includes(status)
+  $('pin-status').hidden=!explain
+  text('pin-status',explain?t(status):'')
   drawChart($('series'),state.k,state.i,current,reference,state.us)
 }
 function queue(){
@@ -128,7 +132,7 @@ function render(){
   const reading=current[i],time=reading.time,units=unit(k,us)
   const mapValue=val(k,reading)
   const dir=k==='wind'?direction(reading):null
-  const label=name(point)+' · '+t(k+'Label')+' · '+mapValue+(dir?' · '+dir.textContent:'')+' · '+stamp(time)+' · '+t(status)
+  const label=name(point)+' · '+coords(point)+' · '+t(k+'Label')+' · '+mapValue+(dir?' · '+dir.textContent:'')+' · '+stamp(time)+' · '+t(status)
   all('.current-name').forEach(n=>{n.textContent=name(point)})
   button(document.querySelector('.phone-place .choose'),t('search')+' · '+name(point))
   all('.scale-control').forEach(n=>{
@@ -152,6 +156,8 @@ function render(){
   text('value',format(k,reading[k],us))
   text('unit',units)
   const hero=$('value').parentNode
+  hero.classList.toggle('interval',$('value').textContent.includes(' x '))
+  $('map-value').classList.toggle('interval',$('value').textContent.includes(' x '))
   hero.classList.toggle('compact',$('value').textContent.length>5||units.length>3)
   $('reading-label').replaceChildren(t(k+'Label'))
   if(dir)$('reading-label').append(' · ',dir)
@@ -166,7 +172,9 @@ function render(){
     text('other-value',val(k,second))
     $('other-value').dir='ltr'
     text('diff-label',t('vs')+' '+name(other))
-    text('difference',format(k,comparePoints(k,reading,second,us),us,true)+' '+units)
+    const sign=format(k,comparePoints(k,reading,second,us),us,true)
+    const label=deltaUnit(k,us,state.lang)
+    $('difference').replaceChildren(bidi(sign),' ',make('bdi',label))
   }
   $('readings').replaceChildren(...keys.filter(key=>key!==k).map(key=>printReading(key,reading)))
   $('curve-title').replaceChildren(t(k)+' · ',bidi(units+' / UTC'))
@@ -187,8 +195,9 @@ function render(){
   $('zoom-out').disabled=state.zoom<=1
   $('zoom-in').disabled=state.zoom>=4
   button('play',t(playing?'pause':'play'))
-  if(!playing)text('live',label+(other?' · '+name(other)+' '+$('other-value').textContent:''))
   draw()
+  if(!playing)text('live',label+(other?' · '+name(other)+' '+$('other-value').textContent+
+    ' · '+$('diff-label').textContent+' '+$('difference').textContent+' '+$('pin-status').textContent:''))
 }
 function link(title,href){
   const p=make('p'),a=make('a',title)
@@ -211,7 +220,7 @@ function showMethod(){
     list.append(pair)
   }
   add('source','NOAA NCEP · GFS',true)
-  add('classification',grid?t(age(dataset,i)):t('unknown'))
+  add('classification',grid?t(age(dataset,i)):t(failed?'invalid':'unknown'))
   add('run',stamp(dataset.run))
   add('publish',t('unknown'))
   add('retrieve',f.retrieved?stamp(f.retrieved):t('unknown'))
@@ -309,6 +318,7 @@ function showTable(){
   content.append(table)
 }
 function openPanel(key){
+  if(grid&&age(dataset,state.i)==='invalid')unavailable()
   if(modal.open||(!grid&&!['method','about'].includes(key)))return
   play(false)
   map?.stop()
@@ -331,6 +341,7 @@ function unavailable(){
   play(false)
   if(modal.open&&shown!=='about')modal.close()
   failed=true
+  for(const el of [$('weather-map'),$('series'),$('particles')])el.getContext('2d').clearRect(0,0,el.width,el.height)
   $('workspace').hidden=true
   $('loading').hidden=false
   $('retry').hidden=false

@@ -24,7 +24,7 @@ Select a city, pick a map point or use the arrow keys on the map. Add a second c
 | Five layers | Air temperature and relative humidity at 2 m, wind at 10 m, mean sea level pressure and instantaneous total cloud cover. |
 | 129 × 97 points | A quarter-degree grid covering 20–44° N and 30–62° E. Zoom changes the view. Values between nodes use bilinear interpolation. |
 | Time and motion | Thirteen native steps, three hours apart. Arrowheads and optional accelerated particles show airflow. Bearings show where wind comes from, clockwise from true north. |
-| Comparisons | Two locations on the same grid and forecast step. Differences use values before display rounding. |
+| Comparisons | Two locations on the same grid and forecast step. Differences use values before display rounding. Humidity and cloud differences are in percentage points (pp). |
 
 **Research preview · 0.4.0-alpha.1**. The website displays a dated model sample. Use your local meteorological authority for current conditions and warnings. File integrity and numerical agreement are separate from forecast skill. `DATA_ACCURACY_GATE` is blocked. Independent forward verification, physical-device qualification and distribution checks remain open. No official affiliation or forecast accuracy percentage is claimed.
 
