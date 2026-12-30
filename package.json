@@ -1,0 +1,17 @@
+{
+  "name": "weather-intelligence",
+  "version": "0.4.0-alpha.1",
+  "author": "Murad Adnan Khayoon",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "test": "node --max-old-space-size=128 --test --test-concurrency=1 tests/*.test.js",
+    "start": "node tools/serve.mjs",
+    "accuracy": "node tools/accuracy-gate.js",
+    "release": "node tools/accuracy-gate.js --release",
+    "prepack": "node tools/accuracy-gate.js --release"
+  }
+}

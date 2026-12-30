@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:allowBackup="false" android:usesCleartextTraffic="false"
+        android:enableOnBackInvokedCallback="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:label="Weather Intelligence" android:icon="@mipmap/launcher"
+        android:supportsRtl="true"
+        android:theme="@style/WeatherTheme">
+        <meta-data android:name="local.weather.intelligence.DEVELOPER" android:resource="@string/creator_name" />
+        <meta-data android:name="local.weather.intelligence.ORIGINAL_COPYRIGHT" android:resource="@string/original_copyright" />
+        <meta-data android:name="local.weather.intelligence.DEVELOPER_PROFILE" android:value="https://github.com/MURAD135" />
+        <meta-data android:name="local.weather.intelligence.BUILD_REVISION" android:value="R11a8" />
+        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
+            android:configChanges="screenLayout|orientation|screenSize|smallestScreenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

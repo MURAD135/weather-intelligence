@@ -1,0 +1,8 @@
+<resources>
+    <!-- WebView inherits prefers-color-scheme from the native Activity theme. -->
+    <style name="WeatherTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#0C1525</item>
+        <item name="android:windowBackground">#0C1525</item>
+    </style>
+</resources>

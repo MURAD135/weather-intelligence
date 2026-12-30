@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+  <meta name="description" content="أطلس طقس إقليمي تفاعلي. استكشف عينة مؤرخة من نموذج GFS وقارن بين موقعين في العراق والشرق الأوسط. Interactive Weather Intelligence research preview.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1259cb">
+  <title>أطلس الطقس · Weather Intelligence</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i="skip">تخطّ إلى الأطلس</a>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="brand" dir="ltr" href="./" aria-label="Weather Intelligence">
+        <img width="42" height="42" src="./mark.svg" alt="">
+        <span>Weather <strong>Intelligence</strong></span>
+      </a>
+      <nav class="main-links">
+        <a href="#main" class="here" aria-current="page"><span data-ico="map"></span><span data-i="atlas">الأطلس</span></a>
+        <button type="button" data-open="method"><span data-ico="layers"></span><span data-i="quality">جودة البيانات</span></button>
+        <button type="button" data-open="about"><span data-ico="info"></span><span data-i="about">حول المشروع</span></button>
+      </nav>
+      <div class="utilities">
+        <button id="language" type="button"><span data-ico="globe"></span><span dir="auto">English</span></button>
+        <button id="theme" class="ikon" type="button" aria-label="مظهر داكن"><span data-ico="moon"></span></button>
+        <a class="source-link" href="https://github.com/MURAD135/weather-intelligence" referrerpolicy="no-referrer" rel="noopener noreferrer" target="_blank" dir="ltr"><span data-ico="code"></span> GitHub <span data-ico="external"></span></a>
+      </div>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <div class="page-title">
+      <div class="heading"><h1 data-i="title">أطلس الطقس</h1><span class="pill" data-i="sample">عينة تجريبية مؤرّخة</span></div>
+      <button type="button" id="source" class="slim" data-open="method"><span data-ico="layers"></span><bdi dir="ltr">NOAA GFS · 0.25°</bdi><span class="dash">/</span><span id="model-run"></span><span data-ico="info"></span></button>
+    </div>
+    <section class="loading" id="loading" role="status">
+      <div class="spinner" aria-hidden="true"></div>
+      <div id="progress" data-i="loading">جارٍ التحقق من ملفات النموذج…</div>
+      <noscript>يلزم تشغيل JavaScript لعرض الخريطة. Enable JavaScript to explore this sample.</noscript>
+      <button id="retry" type="button" hidden data-i="retry">أعد المحاولة</button>
+    </section>
+    <section id="workspace" hidden>
+      <div class="phone-place">
+        <button type="button" class="choose" data-locate="current"><span data-ico="search"></span><strong class="current-name"></strong><span data-ico="down"></span></button>
+        <button type="button" class="scale-control" dir="ltr">°C / °F</button>
+      </div>
+      <div class="panels">
+        <section class="map-module module" aria-labelledby="field-title">
+          <h2 id="field-title" class="visually-hidden" data-i="map">خريطة النموذج</h2>
+          <div id="layers" class="layers" role="group"></div>
+          <div class="map-view" id="map-view">
+            <canvas class="map-canvas" id="weather-map" tabindex="0" role="img" aria-describedby="map-keys" dir="ltr"></canvas>
+            <canvas id="particles" aria-hidden="true"></canvas>
+            <div class="map-stamp" dir="ltr"><span id="map-value"></span><span id="map-time"></span></div>
+            <div class="map-actions">
+              <div class="map-set">
+                <button class="ikon" type="button" id="zoom-in"><span data-ico="plus"></span></button>
+                <button class="ikon" type="button" id="zoom-out"><span data-ico="minus"></span></button>
+              </div>
+              <button class="ikon" type="button" id="home-view"><span data-ico="fit"></span></button>
+              <button class="ikon" type="button" id="wind-flow" aria-pressed="false"><span data-ico="wind"></span></button>
+            </div>
+            <div class="legend-box"><div id="legend-title"></div>
+              <canvas id="ramp" width="385" height="8" aria-hidden="true"></canvas>
+              <div id="stops" dir="ltr"></div>
+            </div>
+            <span class="map-credit" dir="ltr">Natural Earth · NOAA</span>
+          </div>
+          <div class="timeline">
+            <div class="time-bar">
+              <button type="button" id="play" class="ikon"><span data-ico="play"></span></button>
+              <div class="time-text">
+                <span data-i="valid">وقت الصلاحية</span>
+                <strong><bdi dir="ltr" id="time"></bdi></strong>
+              </div>
+              <span id="time-flag" class="history"></span>
+              <div class="step-arrows" dir="ltr">
+                <button type="button" id="prev" class="ikon"><span data-ico="left"></span></button>
+                <button type="button" id="next" class="ikon"><span data-ico="right"></span></button>
+              </div>
+            </div>
+            <div class="range" dir="ltr">
+              <input type="range" id="hour" min="0" max="12" step="1" value="0" aria-label="وقت الصلاحية">
+              <div id="ticks" aria-hidden="true"></div>
+            </div>
+          </div>
+        </section>
+        <aside class="summary module" aria-labelledby="point-title">
+          <div class="summary-head">
+            <button type="button" class="choose desktop-place" data-locate="current"><span data-ico="search"></span><span data-i="search">ابحث عن مدينة</span></button>
+            <button type="button" class="scale-control" dir="ltr">°C / °F</button>
+          </div>
+          <div class="summary-body">
+            <div class="point-line">
+              <h2 id="point-title" class="current-name"></h2>
+              <button type="button" class="compare" data-locate="other"><span data-ico="compare"></span><span id="compare-label"></span></button>
+            </div>
+            <bdi dir="ltr" class="coordinates" id="coordinates"></bdi>
+            <div class="big-row">
+              <div><div class="hero-number" dir="ltr"><span id="value"></span><span id="unit"></span></div>
+                <div class="field-label" id="reading-label"></div>
+              </div>
+              <div class="weather-art" id="weather-art" aria-hidden="true"></div>
+            </div>
+            <div class="quality-line"><span id="method-label"></span><span id="resolution"></span></div>
+            <div id="comparison" hidden>
+              <div class="compare-title"><span class="blue-dot"></span><strong id="other-name"></strong><bdi id="other-value"></bdi>
+                <button class="ikon" type="button" id="close-comparison"><span data-ico="x"></span></button>
+              </div>
+              <div class="delta"><span id="diff-label"></span><bdi id="difference" dir="ltr"></bdi></div>
+            </div>
+            <dl id="readings"></dl>
+          </div>
+          <section class="graph-area" aria-labelledby="curve-title">
+            <div class="section-title"><h3 id="curve-title"></h3><span data-i="hours">36 ساعة</span></div>
+            <div class="chart" dir="ltr"><canvas id="series" aria-hidden="true"></canvas></div>
+            <button class="full-table" id="open-table" type="button" data-open="table"><span data-ico="table"></span><span data-i="table">جدول القراءات</span><span data-ico="open"></span></button>
+          </section>
+        </aside>
+      </div>
+      <p id="map-keys" class="hint"><span data-ico="pointer"></span><span data-i="help">اختر نقطة من الخريطة أو حرّكها بمفاتيح الأسهم. أوقات النموذج بالتوقيت العالمي.</span></p>
+      <div id="live" class="visually-hidden" role="status" aria-atomic="true"></div>
+    </section>
+    <footer>
+      <div class="credit"><span data-ico="archive"></span><span data-i="notice">عرض بحثي من دورة ثابتة. لا يعرض رصدًا مباشرًا أو تحذيرات رسمية.</span></div>
+      <nav class="footer-links">
+        <button type="button" data-open="method" data-i="quality">جودة البيانات</button>
+        <a id="privacy" href="./privacy.html" data-i="privacy">الخصوصية</a>
+        <button type="button" data-open="about" data-i="about">حول المشروع</button>
+        <a class="mobile-git" href="https://github.com/MURAD135/weather-intelligence" rel="noopener noreferrer" target="_blank">GitHub</a>
+      </nav>
+    </footer>
+  </main>
+  <dialog id="modal" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close" class="ikon"><span data-ico="x"></span></button></div>
+    <div id="content"></div>
+  </dialog>
+</body>
+</html>

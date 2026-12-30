@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' version '8.9.2' }
+android {
+    namespace 'local.weather.intelligence'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'local.weather.intelligence'
+        minSdk 26
+        targetSdk 36
+        versionCode 14
+        versionName '0.4.0-alpha.1'
+        buildConfigField 'boolean', 'FEEDBACK_PROBE', 'false'
+    }
+    sourceSets.main.assets.srcDirs = ['../../web']
+    buildFeatures { buildConfig true }
+    androidResources { noCompress += ['grb2','bin'] }
+    // Local QA only. Never use this test identity as a release key.
+    buildTypes {
+        qa {
+            initWith release
+            debuggable false
+            buildConfigField 'boolean', 'FEEDBACK_PROBE', 'true'
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+
+// Lock only the application classpaths. Every resolved artifact, including
+// build plugins and lint, is also checked by gradle/verification-metadata.xml.
+configurations.configureEach {
+    if (name == 'qaCompileClasspath' || name == 'qaRuntimeClasspath') {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}

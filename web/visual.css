@@ -1,0 +1,115 @@
+.wx-chart,.wx-map {
+  --wx-first:#1871c6;
+  --wx-second:#ad5a14;
+  --wx-three:#078072;
+  --wx-four:#9a55bb;
+  --wx-five:#bb3b6a;
+  --wx-six:#607125;
+  --wx-seven:#845045;
+  min-width:0;max-width:100%;color:var(--ink);font-variant-numeric:tabular-nums
+}
+[data-theme="dark"] :is(.wx-chart,.wx-map) {
+  --wx-first:#72c5ff;--wx-second:#ffbf6a;--wx-three:#59dec6;--wx-four:#d8a4f7;
+  --wx-five:#ff9cba;--wx-six:#bfda7e;--wx-seven:#ebbaa6
+}
+.wx-controls,.wx-readout,.wx-legend,.wx-stations,.wx-location,.wx-timebar,.wx-legendbar,
+.wx-query,.wx-zooms,.wx-opacity,.wx-legendbar span {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wx-chart .wx-controls {margin-block:3px 10px}
+.wx-controls select,.wx-controls button,.wx-legend,.wx-stations button,.wx-query button {font:inherit;font-size:.89rem;font-weight:600;min-width:0;max-width:100%}
+.wx-controls select,.wx-controls button,.wx-stations button,.wx-query button {
+  color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;
+  min-height:42px;cursor:pointer;padding:6px 12px
+}
+.wx-controls select {text-overflow:ellipsis}
+.wx-controls button:not(:disabled):hover,.wx-stations button:hover,.wx-location[aria-pressed=true],.wx-query button:hover {background:var(--tint);color:var(--blue)}
+.wx-controls button:disabled {opacity:.55;cursor:default}
+.wx-controls .wx-zoom {margin-inline-start:auto;color:var(--blue);border-color:transparent;background:var(--tint)}
+.wx-unit,.wx-note {color:var(--sub);font-size:.83rem}
+.wx-chart .wx-note:empty,.wx-query:empty {display:none}
+.wx-readout {gap:6px 14px;margin-block-end:6px}
+.wx-stamp {font-size:.85rem;font-weight:600;color:var(--sub)}
+.wx-legend {font-size:.86rem;gap:5px;overflow-wrap:anywhere}
+.wx-legend::before {content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.wx-legend:nth-of-type(even)::before {border-radius:2px}
+.wx-number {font-weight:750;font-size:1rem;direction:ltr}
+.wx-s0 {color:var(--wx-first)}
+.wx-s1 {color:var(--wx-second)}
+.wx-s2 {color:var(--wx-three)}
+.wx-s3 {color:var(--wx-four)}
+.wx-s4 {color:var(--wx-five)}
+.wx-s5 {color:var(--wx-six)}
+.wx-s6 {color:var(--wx-seven)}
+.wx-view,.wx-scroll {overflow:auto;max-width:100%;scrollbar-width:thin;overscroll-behavior-x:contain}
+.wx-view {direction:ltr}
+.wx-view[data-fits=true]{overflow:clip}
+.wx-chart .wx-plot {display:block;max-width:none;flex:none;cursor:crosshair}
+.wx-plot text {font-size:12px;fill:var(--sub);font-weight:550}
+.wx-plot .wx-tip {font-weight:700;fill:var(--card)}
+.wx-grid {stroke:var(--line);stroke-dasharray:4 4}
+.wx-grid.wx-zero {stroke:var(--sub);stroke-dasharray:none;opacity:.72}
+.wx-chart input[type=range],.wx-map input[type=range] {
+  width:100%;min-width:0;cursor:pointer;min-height:36px;height:36px;accent-color:var(--wx-first);
+  border:none;margin:0;padding:0;background:none
+}
+.wx-table {color:var(--sub);font-size:.86rem}
+.wx-table summary {color:var(--blue);display:list-item;cursor:pointer;min-height:48px;line-height:1.5;padding:13px 0}
+.wx-table .wx-scroll {max-height:min(52vh,28rem);scroll-padding-block:3rem 1rem;border-radius:12px}
+.wx-table table {border-collapse:separate;border-spacing:0;min-width:100%;font-variant-numeric:tabular-nums}
+.wx-table td,.wx-table th {padding:8px;border-block-end:1px solid var(--line);text-align:start}
+.wx-table thead th {position:sticky;top:0;z-index:1;background:var(--paper);font-size:.95em;line-height:1.4;min-width:6rem}
+.wx-table tbody th {padding:0}
+.wx-table td {white-space:nowrap;text-align:center;color:var(--ink)}
+.wx-table .wx-row-choice {display:flex;align-items:center;gap:9px;min-width:9rem;min-height:48px;line-height:1.5;padding:7px 9px;cursor:pointer}
+.wx-table .wx-row-choice input {width:17px;height:17px;flex:none;margin:0;padding:0;accent-color:var(--blue)}
+.wx-table tbody tr:is(:hover,:focus-within,[aria-current]) {background:var(--tint);color:var(--blue)}
+.wx-table tbody tr[aria-current] td {font-weight:700}
+.wx-table .wx-row-choice:focus-within {outline:2px solid var(--blue);outline-offset:-2px;border-radius:8px}
+@media(forced-colors:none){
+  .wx-table .wx-row-choice:focus-within input:focus-visible{outline:none}
+}
+.wi-angle{white-space:nowrap;unicode-bidi:isolate}
+.wx-chart .wx-step {scroll-margin-block:90px}
+@media(max-width:440px){
+  .wx-table .wx-row-choice {min-width:8.2rem;gap:7px;padding-inline:6px}
+  .wx-table thead th {min-width:5rem}
+}
+.wx-map .wx-controls {margin-block:10px}
+.wx-zooms {margin-inline-start:auto;gap:4px}
+.wx-zooms button {min-width:42px;font-size:1.22rem;padding-inline:9px}
+.wx-zooms button:last-child {font-size:.85rem}
+.wx-legendbar {font-size:.81rem;gap:4px 13px;margin:12px 0}
+.wx-legendbar span {gap:4px}
+.wx-map .wx-world {
+  display:block;width:100%;height:auto;aspect-ratio:2/1;touch-action:none;
+  background:linear-gradient(15deg,#cce2f2,#e2f3fc);border-radius:18px;cursor:crosshair;user-select:none
+}
+.wx-land {fill:#f4f5ed;stroke:#91b3b5}
+.wx-borders {stroke:#9ab2b5;stroke-width:.9}
+.wx-graticule {stroke:#6c94a2;stroke-opacity:.17;stroke-width:.8}
+.wx-land,.wx-borders,.wx-graticule {vector-effect:non-scaling-stroke}
+[data-theme="dark"] .wx-map .wx-world {background:linear-gradient(15deg,#0a2137,#0b3550)}
+[data-theme="dark"] .wx-land {fill:#27526a;stroke:#517289}
+[data-theme="dark"] .wx-borders {stroke:#608298}
+.wx-marker {cursor:pointer}
+.wx-marker text {font-weight:700}
+.wx-marker[aria-pressed=true] path,.wx-marker:focus path {stroke:var(--ink);stroke-width:2.4}
+.wx-marker:hover path {stroke-width:3.5}
+.wx-timebar {margin-block:12px}
+.wx-timebar .wx-map-time {flex:1 0 120px}
+.wx-opacity {font-size:.84rem;color:var(--sub);gap:4px}
+.wx-opacity input[type=range] {width:90px}
+.wx-stations {margin:12px 0}
+.wx-map .wx-note {line-height:1.65;margin-block:5px}
+.wx-location bdi {overflow-wrap:anywhere}
+.wx-query:not(:empty) {margin-top:12px;padding:8px 10px;border-radius:14px;background:var(--tint)}
+@media (max-width:550px){
+  .wx-controls select {max-width:100%;flex:1 1 auto}
+  .wx-zooms {margin-inline-start:0}
+  .wx-legendbar {gap:4px 8px}
+  .wx-legend,.wx-stamp {font-size:.81rem}
+  .wx-map .wx-timebar {display:grid;grid-template-columns:minmax(0,1fr)}
+  .wx-map .wx-map-time {width:100%}
+}
+
+.wx-chart td[data-quality~=Conflicting]{color:var(--hot);font-weight:750}
+.wx-chart td[data-quality~=Conflicting]:after{content:" ⚠"}

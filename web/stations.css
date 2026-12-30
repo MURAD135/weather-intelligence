@@ -1,0 +1,26 @@
+.wx-historical-stations{display:grid;gap:14px;container-type:inline-size;font-variant-numeric:tabular-nums}
+.wx-historical-stations :is(.st-heading,.st-city,.st-times){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px}
+.wx-historical-stations .st-heading span,.wx-historical-stations .st-city bdi{padding:4px 9px;background:var(--tint);color:var(--blue);font-size:.8rem;font-weight:700;border-radius:9px}
+.wx-historical-stations .st-times{justify-content:flex-start;color:var(--sub);font-size:.84rem}
+.wx-historical-stations .st-times bdi{font-weight:700;color:var(--ink);margin-inline-end:10px}
+.wx-historical-stations :is(.st-scores,.st-cards){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.wx-historical-stations .st-scores>div{display:grid;gap:2px;border-radius:14px;background:var(--tint);padding:13px}
+.wx-historical-stations .st-scores bdi{font-weight:800;font-size:1.36rem;color:var(--blue)}
+.wx-historical-stations .st-stat{direction:ltr;unicode-bidi:isolate}
+.wx-historical-stations .st-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));align-items:start}
+.wx-historical-stations .st-site{padding:13px;display:grid;gap:6px;border:1px solid var(--line);border-radius:16px}
+.wx-historical-stations .st-city strong{font-size:1.05rem}
+.wx-historical-stations :is(.st-location,.st-note,.st-observed){font-size:.82rem;color:var(--sub)}
+.wx-historical-stations bdi{direction:ltr;unicode-bidi:isolate}
+.wx-historical-stations table{font-size:.78rem;width:100%;border-collapse:collapse}
+.wx-historical-stations :is(th,td){padding:6px 3px;text-align:center;border-block-end:1px solid var(--line)}
+.wx-historical-stations th:first-child{text-align:start}
+.wx-historical-stations td:last-child{font-weight:750;color:var(--blue)}
+.wx-historical-stations summary{font-size:.87rem;padding-block:8px}
+@container (max-width:540px){
+ .wx-historical-stations .st-scores{grid-template-columns:1fr;gap:6px}
+ .wx-historical-stations .st-scores>div{grid-template-columns:1fr auto;align-items:center;padding:9px 12px}
+ .wx-historical-stations .st-scores small{grid-column:1/-1}
+ .wx-historical-stations .st-scores .st-stat{direction:inherit}
+ .wx-historical-stations .st-site{padding:10px}
+}

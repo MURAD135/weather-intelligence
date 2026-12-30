@@ -1,0 +1,6 @@
+<resources>
+    <string name="creator_name">Murad Adnan Khayoon</string>
+    <string name="original_copyright">© 2026 Murad Adnan Khayoon</string>
+    <string name="retry_view">Display interrupted. Tap to reopen Weather Intelligence.</string>
+    <string name="webview_required">WebView is unavailable. Enable or update Android System WebView, then tap here to retry.</string>
+</resources>

@@ -1,0 +1,5 @@
+.utilities a{padding:10px;font-size:.91rem;min-height:44px}
+@media(prefers-color-scheme:dark){
+  :root{--paper:#081421;--card:#112335;--ink:#f2f8ff;--sub:#b6c9dd;--muted:#9cb4cb;--line:#273d53;--fill:#162d44;--blue:#8ac1ff;--tint:#193857;--focus:#ffb758;color-scheme:dark}
+}
+@media(max-width:370px){.utilities a{padding:4px;font-size:.82rem}}

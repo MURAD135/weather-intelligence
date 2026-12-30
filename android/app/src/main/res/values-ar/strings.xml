@@ -1,0 +1,6 @@
+<resources>
+    <string name="creator_name">مراد عدنان خيون</string>
+    <string name="original_copyright">حقوق النشر © 2026 مراد عدنان خيون</string>
+    <string name="retry_view">توقّف عرض الطقس. اضغط لإعادة فتح التطبيق.</string>
+    <string name="webview_required">مكوّن العرض غير متاح. فعّل Android System WebView أو حدّثه، ثم اضغط هنا للمحاولة مجددًا.</string>
+</resources>
