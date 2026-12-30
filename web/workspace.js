@@ -62,7 +62,8 @@ export function preferences(raw) {
   const favorites=cities(s.favorites)
   return {city:safeCity(s.city)||baghdad,ar:s.ar!==false,imperial:s.imperial===true,
     theme:['light','dark'].includes(s.theme)?s.theme:'system',
-    haptics:s.haptics!==false,privacySearch:s.privacySearch===true,reduced:s.reduced===true,compact:s.compact===true,advanced:s.advanced===true,
+    haptics:s.haptics!==false,privacySearch:s.privacySearch===true,rememberRecent:s.rememberRecent===true,
+    reduced:s.reduced===true,compact:s.compact===true,advanced:s.advanced===true,
     cityWind:['kt','m/s','km/h','mph'].includes(s.cityWind)?s.cityWind:'auto',
     hour12:s.hour12===true,
     rules,hourField:hourFields.includes(s.hourField)?s.hourField:'c',
@@ -113,7 +114,7 @@ export function workspace(store,writable=true,competing=false) {
     const {status,value}=base.inspect('settings')
     const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
     const readable=status==='missing'||status==='stored'&&object(value)
-      &&['networkPaused','privacySearch'].every(k=>!(k in value)||typeof value[k]==='boolean')
+      &&['networkPaused','privacySearch','rememberRecent'].every(k=>!(k in value)||typeof value[k]==='boolean')
       &&(!('favorites' in value)||Array.isArray(value.favorites))
       &&(!('nicknames' in value)||object(value.nicknames))
     // A partially damaged favorite can silently turn its old label into a remote query.

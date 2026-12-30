@@ -12,7 +12,7 @@
 
 **النسخة التجريبية تعرض توقعات مؤرشفة من دورة 14 كانون الأول 2026، الساعة 00 بالتوقيت العالمي.** لا تستخدمها لمعرفة الطقس الحالي أو لاتخاذ قرارات السلامة. لا يطلب الموقع موقع الجهاز. تبقى اختياراتك داخل الصفحة.
 
-يتضمن هذا المستودع أيضًا شفرة تطبيقي Windows وAndroid. توضح [الخصوصية](PRIVACY.md) كيف تختلف اتصالاتهما بالشبكة عن الموقع. الإصدار التجريبي لم يحصل على اعتماد علمي أو تجاري.
+يتضمن هذا المستودع أيضًا شفرة تطبيقي Windows وAndroid للمراجعة R11a9. إضافة مواقع جديدة إلى سجلّ المدن اختيارية، ويمكن مسح القائمة وحدها من الضبط. توضح [الخصوصية](PRIVACY.md) كيف تختلف اتصالاتهما بالشبكة عن الموقع. الإصدار التجريبي لم يحصل على اعتماد علمي أو تجاري.
 
 ## Explore the data
 
@@ -26,7 +26,7 @@ Select a city, pick a map point or use the arrow keys on the map. Add a second c
 | Time and motion | Thirteen native steps, three hours apart. Arrowheads and optional accelerated particles show airflow. Bearings show where wind comes from, clockwise from true north. |
 | Comparisons | Two locations on the same grid and forecast step. Differences use values before display rounding. Humidity and cloud differences are in percentage points (pp). |
 
-**Research preview · 0.4.0-alpha.1**. The website displays a dated model sample. Use your local meteorological authority for current conditions and warnings. File integrity and numerical agreement are separate from forecast skill. `DATA_ACCURACY_GATE` is blocked. Independent forward verification, physical-device qualification and distribution checks remain open. No official affiliation or forecast accuracy percentage is claimed.
+**Research preview · 0.4.0-alpha.1 · Native R11a9**. The website displays a dated model sample. Use your local meteorological authority for current conditions and warnings. File integrity and numerical agreement are separate from forecast skill. `DATA_ACCURACY_GATE` is blocked. Independent forward verification, physical-device qualification and distribution checks remain open. No official affiliation or forecast accuracy percentage is claimed.
 
 ## Repository guide
 
@@ -67,6 +67,10 @@ The last command uses Python 3.10+ and only its standard library. On Windows, re
 
 - **Windows x64** requires Windows, .NET Framework 4.8, PowerShell and Microsoft Edge WebView2 Runtime. From PowerShell run `./windows/build.ps1`. The script downloads the pinned Microsoft WebView2 SDK from NuGet when missing, checks its SHA-256 and Microsoft signatures and writes to a new empty output directory. Preserve the entire folder, including notices.
 - **Android** requires JDK 17, SDK platform 36, Build Tools 35.0.0 and the included Gradle 8.11.1 wrapper. From `android` run `./gradlew :app:assembleDebug` or `.\gradlew.bat :app:assembleDebug` on Windows. The Android build may download verified dependencies and use a local debug key. No release key is included. Keep local SDK and signing settings out of this repository.
+
+Use a clean disposable Android test profile. A local debug build and a previously installed QA build use the same package identifier but can have different signing identities. Never uninstall a data-bearing installation to work around a signature mismatch. The APK verifier targets the non-debuggable QA variant, and does not certify a Debug build. The optional Windows preflight also looks for the Gradle command and SDK tools on the process path. The build itself uses the included wrapper.
+
+The R11a9 client uses Android version code 15 and Windows file version 0.4.0.17. New additions to recent locations are opt-in. You can keep favourites and cached forecasts while clearing the recent list separately. The website always uses the fixed, archived sample. If a required display component cannot load, use **Reload atlas** once connectivity is restored.
 
 Review [provider terms and attribution](THIRD_PARTY_NOTICES.md) before connecting native builds. The service terms for free endpoints restrict use. No commercial service rights are implied by this public snapshot.
 

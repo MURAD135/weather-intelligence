@@ -79,6 +79,58 @@ static partial class Probes {
         await Task.Delay(180);
         await Read("paused-setting","observe16(q11('.pause-setting input'),'pause')");
         await Capture("13-pause-en-light-800");
+        // Confined to the empty, paused, offline profile bound above. Never call a provider.
+        await Check("recents off before opt-in","!pref11().rememberRecent&&!q11('.recent-setting input').checked&&q11('.clear-recent').disabled&&pref11().recent.length===0");
+        await Js("q11('#star').click();q11('[data-page=cities]').click();q11('.savedRow button.location').click()");
+        await Check("paused selection leaves history empty","pref11().favorites.length===1&&pref11().recent.length===0&&pref11().networkPaused");
+        await Visit("settings");
+        await Js("q11('.recent-setting input').focus();q11('.recent-setting').scrollIntoView({block:'center'})");
+        await ToggleSettingsKey();
+        await Check("keyboard opt-in to history","pref11().rememberRecent&&q11('.recent-setting input').checked&&document.activeElement===q11('.recent-setting input')");
+        await Visit("cities");
+        await Js("q11('.savedRow button.location').click()");
+        await Check("one saved recent while paused","pref11().recent.length===1&&pref11().recent[0].lat===pref11().city.lat&&pref11().networkPaused");
+        await Visit("settings");
+        await Js("q11('.recent-setting input').click()");
+        await Check("opt-out leaves prior entries intact","!pref11().rememberRecent&&pref11().recent.length===1&&!q11('.clear-recent').disabled");
+        await Js("window.historyBefore17=localStorage.getItem('wi:2:settings');window.historyWeather17=Object.keys(localStorage).filter(k=>k!=='wi:2:settings').sort().map(k=>[k,localStorage.getItem(k)])");
+        foreach(string style in new[]{"en-light-800","ar-dark-390","en-dark-320","ar-light-1280"}){
+            string[] parts=style.Split('-');
+            int width=Int32.Parse(parts[2]);
+            window.ClientSize=new Size((int)(width*dpi),(int)((width<500?820:950)*dpi));
+            await Js("if(document.documentElement.lang!=='"+parts[0]+"')q11('#lang').click();set11('#theme','"+parts[1]+"')");
+            await Check("recent setting fit "+style,"innerWidth==="+width+"&&q11('.recent-setting input').labels.length===1&&q11('.recent-setting input').getAttribute('role')==='switch'&&fit11()");
+            await Js("q11('.clear-recent').scrollIntoView({block:'center'});q11('.clear-recent').focus({preventScroll:true})");
+            await Task.Delay(160);
+            await Capture("recents-"+style);
+            await Js("window.cancelBefore17=localStorage.getItem('wi:2:settings');q11('.clear-recent').click()");
+            await Check("safe cancel target "+style,"q11('#confirm').open&&document.activeElement===q11('#cancel')&&q11('#question').innerText.length>0&&q11('#explain').innerText.length>0");
+            await Capture("recent-confirm-"+style);
+            await Js("q11('#cancel').click()");
+            await Check("cancel keeps previous history "+style,"!q11('#confirm').open&&cancelBefore17===localStorage.getItem('wi:2:settings')");
+        }
+        window.ClientSize=new Size((int)(800*dpi),(int)(950*dpi));
+        await Js("if(document.documentElement.lang!=='en')q11('#lang').click();set11('#theme','light')");
+        await Check("restore English before clear","innerWidth===800&&document.documentElement.lang==='en'&&q11('.clear-recent')&&!q11('.clear-recent').disabled");
+        await Js(@"(()=>{
+            const previous=Storage.prototype.setItem
+            window.historyDenied17=0
+            window.historyBefore17=localStorage.getItem('wi:2:settings')
+            try{
+              Storage.prototype.setItem=function(k,v){
+                 if(k==='wi:2:settings'){historyDenied17++;throw new DOMException('Quota in offline test','QuotaExceededError')}
+                 return previous.call(this,k,v)
+              }
+              q11('.clear-recent').click();q11('#accept').click()
+            }finally{Storage.prototype.setItem=previous}
+        })()");
+        await Check("failed history clear stays visible","historyDenied17===1&&historyBefore17===localStorage.getItem('wi:2:settings')&&!q11('.clear-recent').disabled&&!q11('#confirm').open&&q11('#status').textContent.includes('not saved')");
+        await Js("q11('.clear-recent').click();q11('#accept').click()");
+        await Check("selective history reset","pref11().recent.length===0&&!pref11().rememberRecent&&pref11().networkPaused&&pref11().favorites.length===1&&q11('.clear-recent').disabled&&!q11('#confirm').open&&document.activeElement===q11('.recent-setting input')");
+        await Check("all non-history values retained","JSON.stringify({...JSON.parse(historyBefore17),recent:[]})===JSON.stringify(pref11())&&JSON.stringify(historyWeather17)===JSON.stringify(Object.keys(localStorage).filter(k=>k!=='wi:2:settings').sort().map(k=>[k,localStorage.getItem(k)]))");
+        await Read("recents-result","({cleared:!pref11().recent.length,record:pref11().rememberRecent,paused:pref11().networkPaused,denials:historyDenied17,favorites:pref11().favorites.length,otherStores:historyWeather17.length})");
+        await Js("q11('#star').click()");
+        await Check("empty favourite for subsequent probe","pref11().favorites.length===0&&pref11().networkPaused");
         // Persistent name from the archive-only workspace, then a denied write.
         // The probe intercepts every possible new fetch without using the network.
         await Js(@"window.attempts16=0
@@ -279,6 +331,11 @@ static partial class Probes {
                 await Visit("settings");
                 await Check("paused controls and explanation in reader","q11('.pause-setting input').disabled&&q11('.pause-setting input').checked&&q11('.saved-search-setting input').disabled&&q11('#status').innerText.includes('Saved content only')&&!q11('#status').innerText.includes('Resume')");
                 window.ClientSize=new Size((int)(360*scale),(int)(810*scale));
+                await Check("read-only history controls","q11('.recent-setting input').disabled&&q11('.clear-recent').disabled");
+                await writer.ExecuteScriptAsync("q11('[data-page=settings]').click();q11('.recent-setting input').click()");
+                await Check("reader follows writer opt-in","pref11().rememberRecent&&q11('.recent-setting input').checked&&q11('.recent-setting input').disabled");
+                await writer.ExecuteScriptAsync("q11('.recent-setting input').click()");
+                await Check("reader follows writer opt-out","!pref11().rememberRecent&&!q11('.recent-setting input').checked&&q11('.recent-setting input').disabled");
                 await Check("narrow reader fits","innerWidth===360&&fit11()");
                 await Capture("reader-settings-en");
                 await Visit("home");

@@ -1094,12 +1094,67 @@ function cities(root,data) {
     heading(list,t('آخر المواقع','Recent locations'),'clock')
     const recent=el(list,'div','row')
     for(const p of s.recent)button(recent,city(p)+' · '+country(p),()=>choose(p),'soft')
+    recentClearButton(recent)
   }
   compareActions(root)
   if(data&&comparisons().length)comparisonPlot(root)
 }
 
 const selected={}
+// Recent places are an explicit list, separate from the current city and snapshots.
+// A failed write must never be presented as a successful preference or erasure.
+function canChangeRecent(){
+  return !clearing&&!locked&&!cache.reader&&!cache.retired&&!cache.settingsBlocked
+}
+function applyRecent(next){
+  if(!canChangeRecent())return false
+  if(!cache.write('settings',next)){
+    failed=true
+    popup=t('تعذّر حفظ التغيير. بقيت قائمة المواقع كما كانت.','Change not saved. Recent places are unchanged.')
+    status()
+    return false
+  }
+  failed=false
+  s.rememberRecent=next.rememberRecent
+  s.recent=next.recent
+  return true
+}
+function changeRecentSaving(enabled){
+  if(typeof enabled!=='boolean'||!applyRecent({...s,rememberRecent:enabled}))return false
+  popup=enabled?t('سيُضاف ما تفتحه إلى آخر المواقع.','New selections will appear in Recent locations.'):
+    t('توقف حفظ مواقع جديدة. بقيت القائمة السابقة.','New selections will stay out of the list. Existing entries remain.')
+  status()
+  return true
+}
+function clearRecent(){
+  const dialog=$('confirm'),accept=$('accept')
+  if(!canChangeRecent()||!s.recent.length||dialog.open)return
+  const initial=s.recent
+  text('question',t('مسح قائمة آخر المواقع؟','Clear recent locations?'))
+  text('explain',t('ستبقى المدينة الحالية والمفضلة والتسميات وقواعد المتابعة والتوقعات المحفوظة. لا يتغير خيار حفظ المواقع الجديدة.',
+    'The active location, favourites, local labels, watch rules and saved forecasts will stay. This leaves your history preference unchanged.'))
+  text('accept',t('مسح القائمة فقط','Clear list only'))
+  accept.disabled=false
+  const confirmRecent=()=>{
+    if(!dialog.open||accept.onclick!==confirmRecent)return
+    accept.onclick=null
+    if(initial!==s.recent||!canChangeRecent()){dialog.close();return}
+    if(!applyRecent({...s,recent:[]})){dialog.close();return}
+    dismiss();$('query').value=''
+    dialog.close()
+    popup=t('مُسحت قائمة آخر المواقع.','Recent locations cleared.')
+    render()
+    document.querySelector('.recent-setting input,.savedRow button,.coord button')?.focus({preventScroll:true})
+  }
+  accept.onclick=confirmRecent
+  dialog.showModal()
+  $('cancel')?.focus?.({preventScroll:true})
+}
+function recentClearButton(parent){
+  const btn=button(parent,t('مسح آخر المواقع','Clear recent locations'),clearRecent,'soft clear-recent','trash')
+  btn.disabled=!s.recent.length||!canChangeRecent()
+  return btn
+}
 function clearData(all){
   text('question',all?t('مسح جميع بيانات هذا الإصدار؟','Clear all data for this version?'):t('مسح التوقعات المحفوظة؟','Clear cached forecasts?'))
   text('explain',all?t('ستُحذف المواقع والإعدادات وبيانات الطقس والهواء. عند إعادة الفتح يعود التطبيق إلى بغداد وتُستأنف طلبات الطقس.','Locations, settings and weather snapshots will be erased. Next launch starts in Baghdad and resumes weather requests.'):t('ستبقى الإعدادات والمدن. سيحتاج التحديث التالي إلى اتصال.','Locations and preferences will stay. The next update needs a connection.'))
@@ -1153,7 +1208,7 @@ function showIdentity(open){
     mark.innerHTML=glyph('cloud')
     const title=el(hero,'h2','','Weather Intelligence')
     title.dir='ltr'
-    el(hero,'bdi','','v0.4.0-alpha.1  ·  R11a8  /  '+(/Android/i.test(navigator.userAgent)?'Android · 14':'Windows · 0.4.0.16')).dir='ltr'
+    el(hero,'bdi','','v0.4.0-alpha.1  ·  R11a9  /  '+(/Android/i.test(navigator.userAgent)?'Android · 15':'Windows · 0.4.0.17')).dir='ltr'
     const body=el(d,'div','id-body')
     const owner=el(body,'div','id-owner')
     // Provisional seal from the owner's example, confined to About.
@@ -1180,12 +1235,12 @@ function showIdentity(open){
     }
     const mobile=/Android/i.test(navigator.userAgent)
     section(t('الخصوصية','Privacy'),t(
-      'تُحفظ المدن والأسماء المحلية واللقطات وحدود المتابعة ومركز الخريطة بعد السحب على هذا الجهاز. يمكنك مسحها من الضبط. تذهب طلبات البحث وإحداثيات المدينة ونقاط الرحلة المطلوبة إلى Open-Meteo. ',
-      'Cities, local labels, snapshots, watch limits and the map centre after panning stay on this device. Clear them in Preferences. Open-Meteo receives searches, city coordinates and requested route points. ')+
+      'تُحفظ المدن والأسماء المحلية واللقطات وحدود المتابعة ومركز الخريطة بعد السحب على هذا الجهاز. يمكنك مسحها من الضبط. يتلقى Open-Meteo البحث وإحداثيات المدينة. عند طلب رحلة يتلقى إحداثيات نقاطها معًا وبالترتيب. يبقى موعد الانطلاق والسرعة على الجهاز. ',
+      'Cities, local labels, snapshots, watch limits and the map centre after panning stay on this device. Clear them in Preferences. Open-Meteo receives searches and city coordinates. Submitting a route sends the ordered waypoints together. Departure and speed stay on this device. ')+
       (mobile?t('تحديد موقع الجهاز معطّل على Android.','Device location is disabled on Android.'):t('يتطلب تحديد موقع الجهاز إذنك.','Device location requires permission.')))
     el(body.lastChild,'p','',t(
-      'تجري مقارنة النقطتين على الجهاز. يرسل زر طلب توقّع النقطة إحداثيات المؤشر المعروضة على الزر إلى Open-Meteo. قد يُضاف الموقع إلى الأخيرة بعد نجاح الطلب.',
-      'Two-point comparisons run locally. Request point forecast sends the coordinates shown on the button to Open-Meteo. A successful lookup can add the point to recent places.'))
+      'تجري مقارنة النقطتين على الجهاز. يرسل زر طلب توقّع النقطة إحداثيات المؤشر المعروضة على الزر إلى Open-Meteo. يُضاف الموقع إلى القائمة الأخيرة بعد نجاح الطلب إذا فعّلت حفظها.',
+      'Two-point comparisons run locally. Request point forecast sends the coordinates shown on the button to Open-Meteo. A successful lookup can add the point to recent places if you opt in.'))
     el(body.lastChild,'p','',t(
       'قد يُعاد إرسال إحداثيات المدينة عند الفتح أو التحديث أو عودة الاتصال. إخفاء الاقتراحات لا يمسح المدن. يطلب الأطلس حقولًا لنطاقات ثابتة من NOAA عبر NOMADS.',
       'Opening the app, refreshing or reconnecting can resend the selected coordinates. Hiding suggestions retains saved places. The atlas requests fixed grid areas from NOAA via NOMADS.'))
@@ -1285,6 +1340,17 @@ function settings(root){
   hideSaved.classList.add('saved-search-setting')
   toggle(hideSaved,s.privacySearch,v=>{s.privacySearch=v;dismiss();persist();status()})
   if(cache.reader||cache.settingsBlocked)hideSaved.querySelector('input').disabled=true
+  const recent=setting(t('إضافة ما أفتحه إلى آخر المواقع','Add selections to Recent locations'),'rememberRecent')
+  recent.classList.add('recent-setting')
+  toggle(recent,s.rememberRecent,v=>{
+    if(!changeRecentSaving(v))recent.querySelector('input').checked=s.rememberRecent
+  })
+  recent.querySelector('input').disabled=!canChangeRecent()
+  note(setup,t('تضم القائمة حتى ستة مواقع. إيقاف الإضافة يُبقي القائمة السابقة. تُحفظ المدينة الحالية والتوقعات بشكل منفصل.',
+    'Keep up to six places. Turning this off preserves the list. Your active location and forecast cache are stored separately.'))
+  const history=el(setup,'div','row recent-actions')
+  recentClearButton(history)
+  el(history,'span','note',t('في القائمة ','In the list ')+s.recent.length)
   if(ticksAvailable){
     toggle(setting(t('اهتزاز عند تحريك المؤشرات','Haptic feedback on sliders'),'haptics'),s.haptics,v=>{s.haptics=v;persist();status()})
     note(setup,t('لمسات خفيفة عند تغيير الوقت أو مسارات الرياح، حسب دعم الجهاز وإعداداته.','Light ticks for time and wind trail changes, subject to device support and system settings.'))
@@ -1539,7 +1605,8 @@ function retryPending(){
 function choose(loc){
   if(clearing)return
   dismiss();resetComparison();detailDay='';astroDay=0
-  s.city=loc;s.recent=[loc,...s.recent.filter(x=>!same(x,loc))].slice(0,6)
+  s.city=loc
+  if(s.rememberRecent&&!cache.reader&&!cache.settingsBlocked)s.recent=[loc,...s.recent.filter(x=>!same(x,loc))].slice(0,6)
   persist()
   current={};pollution={};page='home'
   $('query').value=''
@@ -1723,7 +1790,7 @@ function boot(writable,coordinated=true){
     if(cache.retired)return
     if(cache.reader&&(e.key==='wi:2:settings'||e.key===null)){
       const priorBlocked=cache.settingsBlocked,next=cache.loadSettings()
-      const keys=['privacySearch','favorites','recent','nicknames']
+      const keys=['privacySearch','rememberRecent','favorites','recent','nicknames']
       if(e.key===null||e.newValue===null){dismiss();$('query').value='';location.reload();return}
       if(priorBlocked===cache.settingsBlocked&&keys.every(k=>JSON.stringify(s[k])===JSON.stringify(next[k])))return
       dismiss()

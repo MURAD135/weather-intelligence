@@ -10,9 +10,9 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyProduct("Weather Intelligence")]
 [assembly: AssemblyCompany("Murad Adnan Khayoon")]
 [assembly: AssemblyCopyright("© 2026 Murad Adnan Khayoon")]
-[assembly: AssemblyDescription("Weather Intelligence · R11a8 · إنشاء وتطوير مراد عدنان خيون")]
+[assembly: AssemblyDescription("Weather Intelligence · R11a9 · إنشاء وتطوير مراد عدنان خيون")]
 [assembly: AssemblyVersion("0.4.0.1")]
-[assembly: AssemblyFileVersion("0.4.0.16")]
+[assembly: AssemblyFileVersion("0.4.0.17")]
 [assembly: AssemblyInformationalVersion("0.4.0-alpha.1")]
 
 sealed class Host : Form
@@ -71,8 +71,8 @@ sealed class Host : Form
         replay=localReplay;
         verify = test!=null;
         profile = verify ? Path.Combine(Directory.GetCurrentDirectory(), "verification", Guid.NewGuid().ToString("N"))
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeatherIntelligence", "Alpha4-R11a8");
-        Text = "Weather Intelligence   /   0.4.0-alpha.1 · R11a8";
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeatherIntelligence", "Alpha4-R11a9");
+        Text = "Weather Intelligence   /   0.4.0-alpha.1 · R11a9";
         if(replay)Text="OFFLINE QA / archived + synthetic fixtures / "+Text;
         StartPosition = FormStartPosition.CenterScreen;
         using (Graphics g = CreateGraphics()) {

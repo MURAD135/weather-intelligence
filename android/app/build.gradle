@@ -6,7 +6,7 @@ android {
         applicationId 'local.weather.intelligence'
         minSdk 26
         targetSdk 36
-        versionCode 14
+        versionCode 15
         versionName '0.4.0-alpha.1'
         buildConfigField 'boolean', 'FEEDBACK_PROBE', 'false'
     }

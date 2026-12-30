@@ -289,8 +289,8 @@ export function renderTrip(root,{get,ar,imperial}){
   const speed=input('number',t('سرعة ثابتة','Constant speed')+' · '+(imperial?'mph':'km/h'),'trip-speed',imperial?'50':'80')
   speed.min=1
   speed.max=imperial?621:1000
-  el(panel,'p','note',t('عند الطلب نرسل إحداثيات النقاط فقط إلى Open-Meteo. لا تُحفظ الرحلة. المسافة قوس مباشر بين النقاط دون الطرق أو التوقف. للتقدير فقط، ولا تعتمد عليها للملاحة.',
-    'Only waypoint coordinates go to Open-Meteo when requested. No stored itinerary. Distances follow direct great-circle legs, without roads or stops. Estimates only, unsuitable for navigation.'))
+  el(panel,'p','note',t('عند طلب التوقع تُرسل إحداثيات النقاط معًا وبالترتيب إلى Open-Meteo. يبقى وقت الانطلاق والسرعة على الجهاز ولا تُحفظ الرحلة. المسافة قوس مباشر بين النقاط دون الطرق أو التوقف. للتقدير فقط، ولا تعتمد عليها للملاحة.',
+    'A request sends all waypoint coordinates together, in order, to Open-Meteo. Departure and speed stay on your device. No stored itinerary. Distances follow direct great-circle legs, without roads or stops. Estimates only, unsuitable for navigation.'))
   const submit=el(panel,'button','primary trip-submit',t('جلب الطقس على المسار','Fetch route weather'))
   submit.type='button'
   const status=el(panel,'p','note')

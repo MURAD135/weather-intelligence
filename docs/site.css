@@ -57,6 +57,10 @@ h1{font-size:clamp(1.55rem,2.1vw,2.08rem);font-weight:830}
 .dash{color:var(--muted)}
 .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;min-height:58vh;text-align:center;color:var(--sub)}
 #retry{background:var(--bright);color:#fff}
+#fallback{max-width:32rem;margin-inline:10px}
+#reload-atlas{min-height:44px;color:var(--blue);font-weight:680;padding:10px 16px}
+#reload-atlas:hover{background:var(--tint)}
+#module-failure{margin-bottom:12px;color:var(--ink);line-height:1.8}
 .spinner{width:38px;height:38px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--blue);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .panels{display:grid;grid-template-columns:clamp(326px,27.6vw,398px) minmax(0,1fr);gap:var(--s);align-items:stretch;grid-template-areas:"summary atlas"}

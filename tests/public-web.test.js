@@ -60,3 +60,22 @@ test('Loopback preview rejects foreign hosts, methods and routes outside the sta
     await once(server,'close')
   }
 })
+
+test('A missing module leaves a real reload link and never a visible model grid',async()=>{
+  const html=await readFile(new URL('index.html',dir),'utf8')
+  assert.match(html,/<script type="module" src="\.\/start\.js"><\/script>/)
+  assert.match(html,/<a id="reload-atlas" href="\.\/"/)
+  assert.match(html,/<section id="workspace" hidden>/)
+  const {startAtlas}=await import('../docs/start.js')
+  const nodes=Object.fromEntries(['workspace','loading','retry','progress','fallback'].map(k=>[k,{hidden:false}]))
+  const spinner={hidden:false}
+  const env={getElementById:id=>nodes[id],querySelector:sel=>sel==='.spinner'?spinner:null}
+  let attempts=0
+  await startAtlas(env,async()=>{attempts++;throw Error('Unavailable module')})
+  assert.equal(attempts,1)
+  assert.ok(nodes.workspace.hidden&&spinner.hidden&&nodes.retry.hidden&&nodes.progress.hidden)
+  assert.equal(nodes.loading.hidden||nodes.fallback.hidden,false)
+  const good={...nodes.fallback,hidden:false}
+  await startAtlas({getElementById:k=>k==='fallback'?good:nodes[k]},async()=>({}))
+  assert.equal(good.hidden,true)
+})

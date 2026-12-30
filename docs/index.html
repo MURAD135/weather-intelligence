@@ -11,7 +11,8 @@
   <title>أطلس الطقس · Weather Intelligence</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./site.css">
-  <script type="module" src="./site.js"></script>
+  <link rel="modulepreload" href="./site.js">
+  <script type="module" src="./start.js"></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i="skip">تخطّ إلى الأطلس</a>
@@ -42,6 +43,10 @@
       <div class="spinner" aria-hidden="true"></div>
       <div id="progress" data-i="loading">جارٍ التحقق من ملفات النموذج…</div>
       <noscript>يلزم تشغيل JavaScript لعرض الخريطة. Enable JavaScript to explore this sample.</noscript>
+      <div id="fallback">
+        <p id="module-failure" hidden>تعذّر تحميل الواجهة. تحقّق من الاتصال ثم أعد المحاولة.<br><span lang="en" dir="ltr">The atlas interface could not load. Check your connection and try again.</span></p>
+        <a id="reload-atlas" href="./">إعادة تحميل الأطلس · <span lang="en" dir="ltr">Reload atlas</span></a>
+      </div>
       <button id="retry" type="button" hidden data-i="retry">أعد المحاولة</button>
     </section>
     <section id="workspace" hidden>

@@ -32,7 +32,7 @@ sealed class OfflineReplay {
             return;
         }
         if(successive){
-            File.WriteAllText(log,"R11a8 OFFLINE / chronological R10a1 survey captures / no live evidence\nUTC start "+DateTime.UtcNow.ToString("o")+
+            File.WriteAllText(log,"R11a9 OFFLINE / chronological R10a1 survey captures / no live evidence\nUTC start "+DateTime.UtcNow.ToString("o")+
               "\nDocument clock "+DemoTime+" + elapsed performance ms\nSHA256 "+SequenceSeal+"\n");
             var pack=Path.Combine(Directory.GetCurrentDirectory(),"sequence.pack");
             if((File.GetAttributes(pack)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();

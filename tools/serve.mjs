@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 
 const root=fileURLToPath(new URL('../docs',import.meta.url))
 export const assets=new Set([
-  'index.html','site.css','site.js','icons.js','words.js','mark.svg',
+  'index.html','start.js','site.css','site.js','icons.js','words.js','mark.svg',
   'atlas.js','flow.js','map.js','grib.js','places.js','region.js',
   'data/archive.js','data/archive.bin','Vazirmatn.ttf','Vazirmatn-OFL.txt',
   'privacy.html','privacy.css'

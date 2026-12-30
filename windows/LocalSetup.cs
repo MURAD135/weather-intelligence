@@ -7,10 +7,10 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Weather Intelligence · Local QA setup")]
 [assembly: AssemblyProduct("Weather Intelligence")]
-[assembly: AssemblyDescription("R11a8 · إنشاء وتطوير مراد عدنان خيون")]
+[assembly: AssemblyDescription("R11a9 · إنشاء وتطوير مراد عدنان خيون")]
 [assembly: AssemblyCompany("Murad Adnan Khayoon")]
 [assembly: AssemblyCopyright("© 2026 Murad Adnan Khayoon")]
-[assembly: AssemblyFileVersion("0.4.0.16")]
+[assembly: AssemblyFileVersion("0.4.0.17")]
 [assembly: AssemblyInformationalVersion("0.4.0-alpha.1")]
 
 static class WeatherPayload {
@@ -57,7 +57,7 @@ static class WeatherPayload {
 }
 
 static class LocalSetup {
-    const string Folder="WeatherIntelligence-0.4.0-alpha.1-r11a8";
+    const string Folder="WeatherIntelligence-0.4.0-alpha.1-r11a9";
     const string Exe="WeatherIntelligence.exe";
 
     static void CheckDirectory(string path) {
@@ -87,9 +87,9 @@ static class LocalSetup {
         }
         WeatherPayload.Check(seen==expected.Count);
         var meta=System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(stage,Exe));
-        WeatherPayload.Check(meta.FileVersion=="0.4.0.16" && meta.ProductVersion=="0.4.0-alpha.1" &&
+        WeatherPayload.Check(meta.FileVersion=="0.4.0.17" && meta.ProductVersion=="0.4.0-alpha.1" &&
             meta.ProductName=="Weather Intelligence" && meta.Comments!=null &&
-            meta.Comments.StartsWith("Weather Intelligence · R11a8 · ",StringComparison.Ordinal));
+            meta.Comments.StartsWith("Weather Intelligence · R11a9 · ",StringComparison.Ordinal));
     }
     static void Install(string parent,string path) {
         WeatherPayload.Check(Path.IsPathRooted(parent) && parent.Length>=3 &&
@@ -128,14 +128,14 @@ static class LocalSetup {
             if (!check) {
                 Application.EnableVisualStyles();
                 using(var pick=new FolderBrowserDialog()){
-                    pick.Description="اختر مجلدًا محليًا لتثبيت نسخة الاختبار في مجلد مستقل. يتطلب WebView2.\nSelect a local folder for a separate R11a8 QA copy. Requires WebView2.";
+                    pick.Description="اختر مجلدًا محليًا لتثبيت نسخة الاختبار في مجلد مستقل. يتطلب WebView2.\nSelect a local folder for a separate R11a9 QA copy. Requires WebView2.";
                     if (pick.ShowDialog()!=DialogResult.OK) return 1;
                     parent=pick.SelectedPath;
                 }
             }
             var path=Path.Combine(parent,Folder);
             Install(parent,path);
-            if (!check) MessageBox.Show("تم التثبيت. افتح الملف التالي للتشغيل.\nInstalled. Open this file to run.\n\n"+Path.Combine(path,Exe),"Weather Intelligence · R11a8");
+            if (!check) MessageBox.Show("تم التثبيت. افتح الملف التالي للتشغيل.\nInstalled. Open this file to run.\n\n"+Path.Combine(path,Exe),"Weather Intelligence · R11a9");
             return 0;
         } catch (Exception e) {
             if (!check) MessageBox.Show("تعذّر التثبيت. تحقق من سلامة الحزمة واختر مجلدًا جديدًا على قرص محلي.\nSetup failed. Verify the package and choose a new local folder.","Weather Intelligence",MessageBoxButtons.OK,MessageBoxIcon.Error);
