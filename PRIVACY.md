@@ -8,13 +8,18 @@
 
 ## قبل تشغيل تطبيق Windows أو Android
 
-- يبدأ التطبيق ببغداد إن لم تحفظ اختيارًا. قد يجلب التوقع عند التشغيل أو التحديث أو استعادة الاتصال. اختيار الموقع أو البحث أو استعراض الخرائط قد يرسل طلبات مستقلة حسب الوظيفة.
+- **R11a10** يبدأ ببغداد عند غياب مدينة محفوظة. في الملف الجديد أو عند غياب قرار اتصال موثّق، تتوقف طلبات الطقس والبحث حتى تسمح بها. اختر «البقاء دون اتصال» لاستكشاف خريطة مؤرّخة واللقطات المتاحة. يبقى الإيقاف السابق ساريًا. تسجيل المواقع الأخيرة خيار مستقل.
+- عند اختيار «الاتصال وعرض الطقس» يمكن للتطبيق طلب التوقعات وجودة الهواء للموقع المحدد. قد يكرر الطلب عند الفتح أو التحديث أو عودة الاتصال. يمكنك الإيقاف من الإعدادات. تحفظ النسخة قرار الاتصال وعلامة سماح محلية خالية من أي معرّف شخصي. يتطلب الاتصال التلقائي موافقة محفوظة وعلامتها معًا. إذا تعذّرت قراءة الإعدادات، تبقى طلبات الطقس متوقفة ما لم تختر استئنافها لهذه الجلسة. يظلّ بحث الأسماء متوقفًا حينئذ.
+- **Windows** يستخدم ملفًا مستقلًا لهذه المراجعة. لا يغيّر مسح الملف الحالي أو إيقافه بيانات نسخة أقدم. قد تبدأ النسخ السابقة ومنها R11a9 الاتصال عند الفتح. افحص النسخة قبل التشغيل. في Android قد تستمر تفضيلات التطبيق نفسه بعد التحديث.
+- إذا تعذّر إتمام المسح، افحص التحذير وأعد المحاولة. لا تفترض أن البيانات محذوفة أو أن قرارًا جديدًا حُفظ إذا تعذّرت الكتابة. يطلب الملف بعد المسح الكامل الناجح اختيارًا جديدًا. لا يوقف خيار التطبيق خدمات النظام أو الروابط التي تفتحها بنفسك.
 - يستقبل Open-Meteo اسم المدينة ولغة البحث عند إرساله، وإحداثيات الموقع المحدد والمنطقة الزمنية والمتغيرات المطلوبة عند جلب التوقعات. خدمات الهواء والبحر ومجموعات النماذج قد تتلقى الموقع المطلوب. قد تتضمن إحداثيات تُدخلها يدويًا دقة أكبر من اسم مدينة.
 - في Windows، يمكن طلب الموقع مرة واحدة بمبادرة المستخدم وبعد موافقته. تُقرّب الإحداثيات إلى منزلتين عشريتين قبل استخدامها، وقد تكشف عن منطقة قريبة منك. لا يطلب تطبيق Android الحالي إذن الموقع أو يفعّل تحديد الموقع في WebView.
 - عند إرسال مسار من التطبيق تصل إحداثيات نقاطه بالترتيب إلى Open-Meteo في طلب واحد، من نقطتين إلى ست نقاط وبحد أقصى أربع منازل عشرية. يُحسب وقت الانطلاق والسرعة محليًا. يحتفظ التطبيق بمسودة الرحلة مؤقتًا في الذاكرة ولا يخصّص لها سجلًا دائمًا. استخدم نقاطًا تقريبية لا تكشف عنوانك أو نمط تحرّكاتك.
 - تُقارن نقطتا الخريطة محليًا. يرسل زر طلب توقع نقطة إحداثياتها الظاهرة، وقد يضيفها إلى آخر المواقع إذا فعّلت حفظها. يوقف خيار إيقاف الاتصال الطلبات الجديدة، وقد تكتمل طلبات سابقة.
-- في R11a9 يتوقف حفظ المواقع الجديدة في قائمة الأخيرة افتراضيًا. يمكنك تفعيله لما يصل إلى ستة مواقع. إيقافه لاحقًا يحافظ على القائمة الموجودة. لمسحها وحدها افتح «الضبط» ثم «مسح آخر المواقع» وأكّد الاختيار. تبقى المدينة الحالية والمفضلة والتسميات وقواعد المتابعة والتوقعات مستقلة. إخفاء اقتراحات البحث يغيّر ما يظهر على الشاشة فقط.
+- منذ R11a9 يتوقف حفظ المواقع الجديدة في قائمة الأخيرة افتراضيًا. يمكنك تفعيله لما يصل إلى ستة مواقع. إيقافه لاحقًا يحافظ على القائمة الموجودة. لمسحها وحدها افتح «الضبط» ثم «مسح آخر المواقع» وأكّد الاختيار. تبقى المدينة الحالية والمفضلة والتسميات وقواعد المتابعة والتوقعات مستقلة. إخفاء اقتراحات البحث يغيّر ما يظهر على الشاشة فقط.
 - يبقى على الجهاز مخزن متصفح قد يحتوي المدينة والإحداثيات والمفضلات والاختيارات وبيانات مؤقتة. استخدم خيارات المسح داخل التطبيق. انتهاء صلاحية التوقع لا يعني محو البيانات من القرص. احرص على عدم مشاركة ملفات التشخيص أو سجل البحث أو لقطات تحمل معلومات شخصية.
+
+قد يرى مزوّدو الطقس عنوان الاتصال. توضح [سياسة Open-Meteo](https://open-meteo.com/en/terms) أن سجلات خادمه قد تتضمن الإحداثيات وتُحذف بعد 90 يومًا. لا يمكن لمسح البيانات على جهازك حذف سجلات الجهات الخارجية.
 
 ## How the project website works
 
@@ -24,7 +29,10 @@ The GitHub Pages site loads the same fixed regional data for all visitors. Searc
 
 | Action | Information and destination |
 | --- | --- |
-| First use and refresh | The client can request the default city, Baghdad, or a saved selection when a refresh is needed. Requests can also follow a foreground transition, reconnection or a user action. |
+| First use in R11a10 | **Stay offline** keeps provider requests paused and allows local use of saved forecasts and the dated map. **Enable online weather** permits requests for the selected place, initially Baghdad if no place is saved. Weather and air quality can refresh on launch, foregrounding, reconnection or a user action once allowed. |
+| Saved choice | Automatic provider requests require a saved decision and a separate local permission marker with no personal identifier. A previously saved pause is honoured. Missing proof starts paused. When settings cannot be read, a marked, temporary weather-only option is available. Name search stays off in that state. |
+| Scope | Each Windows test revision uses its own profile. Changing or clearing R11a10 does not change older profiles. Earlier builds including R11a9 may contact providers on launch. Android updates can retain settings for the installed application. |
+| Changing your mind | In **Settings**, pause weather and search. Existing requests may finish. External links and operating system traffic are independent. Successful full clearing requires a new decision. If storage fails, check the warning, retry and do not assume either erasure or persistence. |
 | Search | The geocoding service at Open-Meteo receives a submitted search and display language. An alternate spelling can be queried. Use public city names only. |
 | Point forecasts, optional products and comparisons | Open-Meteo endpoints can receive selected coordinates, timezone, variable lists, model identifiers and forecast windows. A manual coordinate can be precise. Requests for air quality, marine or ensemble products use the corresponding endpoints. |
 | Device position | Windows offers a user-initiated one-time request. Coordinates are rounded to two decimal places before use. This can still reveal an approximate location. The included Android manifest requests Internet access only and WebView geolocation is disabled. |
@@ -34,6 +42,8 @@ The GitHub Pages site loads the same fixed regional data for all visitors. Searc
 | Recent places | As of R11a9, recording new selections in the list defaults to off. Opt in for up to six entries. Turning it off leaves earlier entries intact. To clear the list separately, choose **Prefs → Clear recent locations** and confirm. This keeps the active city, favourites, labels, watch rules and saved forecasts intact. Hiding search suggestions controls display only. |
 | Local storage | WebView state can include selected places, map position, favourites, recents, settings, saved rules and cached responses or model grids. Storage can persist across restarts. No application-level encryption or cross-device sync is promised. |
 | Erasure and diagnostics | Use the in-app clearing controls. A stale or hidden value may still be stored. Clearing cannot recall provider logs, system backups or copies outside the app. Optional test modes can produce screenshots, profiles, requests and diagnostics. Keep them private. |
+
+Weather providers can see connection metadata, including IP addresses. [Open-Meteo](https://open-meteo.com/en/terms) says its server logs can contain coordinates and are deleted after 90 days. Clearing the app cannot remove records held by third parties.
 
 The native clients have no developer-operated account or telemetry backend in this snapshot. Browser runtimes, operating systems and provider services have their own policies and network behaviour. Read [Open-Meteo’s terms](https://open-meteo.com/en/terms) and the [NOAA privacy policy](https://www.noaa.gov/protecting-your-privacy) before use. This document describes the current research implementation. A production retention and distribution review remains necessary.
 

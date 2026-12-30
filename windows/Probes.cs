@@ -17,6 +17,8 @@ static partial class Probes {
             }
             await Task.Delay(200);
         }
+        if(name.StartsWith("resume ",StringComparison.Ordinal))await Read("resume failure predicates",
+            "({focus:document.hasFocus(),visible:document.visibilityState,clock:Date.now()===1797384080256,planner:!!document.querySelector('.trip-planner'),released:window.history8?.released})");
         File.AppendAllText(log,"FAIL "+name+" "+await Js("[document.documentElement.lang,document.visibilityState,innerWidth,innerHeight,document.querySelector('.atlas-status')?.textContent,document.querySelector('.ex-value')?.textContent,document.querySelector('#status')?.textContent]")+"\n");
         await Capture("failure");throw new InvalidDataException();
     }
@@ -281,7 +283,8 @@ static partial class Probes {
     public static async Task Run(Form window,WebView2 view,string output,string mode,Stopwatch watch){
         v=view;folder=output;log=Path.Combine(folder,"checks.txt");
         File.WriteAllText(log,mode+" "+v.CoreWebView2.Environment.BrowserVersionString+"\n");
-        if(mode=="--runs"||mode=="--selection"||mode=="--locations"||mode=="--contrast")await Check("local recovery without point calls","document.querySelector('#refresh')?.disabled&&document.querySelector('#welcome .offline-map')&&!document.querySelector('#welcome .public-map')&&document.querySelector('#report').hidden");
+        if(mode=="--choice")await Check("fresh offline choice","document.querySelector('#welcome .connection-online')&&document.querySelector('#refresh').disabled");
+        else if(mode=="--runs"||mode=="--selection"||mode=="--locations"||mode=="--contrast")await Check("local recovery without point calls","document.querySelector('#refresh')?.disabled&&document.querySelector('#welcome .offline-map')&&!document.querySelector('#welcome .public-map')&&document.querySelector('#report').hidden");
         else if(mode=="--regional")await Check("no point provider","document.querySelector('#welcome .public-map')&&document.querySelector('#report').hidden&&document.querySelector('#welcome .offline-map')");
         else await Check("Baghdad city","document.querySelectorAll('.cell').length===24 && document.querySelector('#city').innerText.includes('بغداد') && document.querySelector('#airPeek .airNumber')",130);
         File.AppendAllText(log,"ready_ms "+watch.ElapsedMilliseconds+"\n");
@@ -289,7 +292,8 @@ static partial class Probes {
         window.ClientSize=new Size((int)(1280*dpi),(int)(950*dpi));
         await Check("Arabic visible 1280","document.documentElement.lang==='ar' && document.dir==='rtl' && document.visibilityState==='visible' && innerWidth===1280&&innerHeight===950");
         await Read("identity","[location.href,innerWidth,innerHeight,devicePixelRatio,document.dir,document.documentElement.lang,document.visibilityState]");
-        if(mode=="--resume")await ResumeChecks(window,dpi);
+        if(mode=="--choice")await ConnectionAudit(window,dpi);
+        else if(mode=="--resume")await ResumeChecks(window,dpi);
         else if(mode=="--displays")await DisplayChecks(window,dpi);
         else if(mode=="--settings")await SettingsAudit(window,dpi);
         else if(mode=="--amounts")await AmountChecks(window,dpi);

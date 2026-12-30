@@ -10,7 +10,7 @@
         <meta-data android:name="local.weather.intelligence.DEVELOPER" android:resource="@string/creator_name" />
         <meta-data android:name="local.weather.intelligence.ORIGINAL_COPYRIGHT" android:resource="@string/original_copyright" />
         <meta-data android:name="local.weather.intelligence.DEVELOPER_PROFILE" android:value="https://github.com/MURAD135" />
-        <meta-data android:name="local.weather.intelligence.BUILD_REVISION" android:value="R11a9" />
+        <meta-data android:name="local.weather.intelligence.BUILD_REVISION" android:value="R11a10" />
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
             android:configChanges="screenLayout|orientation|screenSize|smallestScreenSize|keyboardHidden">
             <intent-filter>

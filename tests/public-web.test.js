@@ -79,3 +79,25 @@ test('A missing module leaves a real reload link and never a visible model grid'
   await startAtlas({getElementById:k=>k==='fallback'?good:nodes[k]},async()=>({}))
   assert.equal(good.hidden,true)
 })
+
+test('Privacy policy separates the static atlas, native providers and profile-scoped choices',async()=>{
+  const notice=await readFile(new URL('privacy.html',dir),'utf8')
+  const native=await readFile(new URL('../PRIVACY.md',dir),'utf8')
+  const status=await readFile(new URL('../README.md',dir),'utf8')
+  assert.match(notice,/script-src 'none'/)
+  assert.match(notice,/connect-src 'none'/)
+  assert.doesNotMatch(notice,/<script\b/)
+  for(const [lang,phrases] of [
+    ['ar',['البقاء دون اتصال','الاتصال وعرض الطقس','إحداثيات','ملف','90 يومًا']],
+    ['en',['Stay offline','Enable online weather','coordinates','profile','90 days']]
+  ]){
+    const block=notice.split('id="native-'+lang+'"')[1].split('</section>')[0]
+    assert(block.includes('href="https://github.com/MURAD135/weather-intelligence/blob/main/PRIVACY.md" rel="noreferrer"'))
+    assert(native.includes('https://murad135.github.io/weather-intelligence/privacy.html'))
+    for(const marker of [...phrases,'R11a10','R11a9','Open-Meteo','NOAA']){
+      assert(block.includes(marker),lang+' display '+marker)
+      assert(native.includes(marker),'notice '+marker)
+    }
+  }
+  for(const marker of ['R11a10','0.4.0.18','Android version code 16','DATA_ACCURACY_GATE','PRIVACY.md','SECURITY.md'])assert(status.includes(marker))
+})

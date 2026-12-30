@@ -219,6 +219,21 @@ static partial class Probes {
             !File.ReadAllText(Path.Combine(folder,"binding.txt")).Contains("MATCH "+session+" --resume\nEMPTY STORAGE"))
             throw new InvalidDataException("resume fixture");
         await ToolsR11();
+        // Record only the test window's own foreground transitions. An inactive
+        // owner must never be promoted, and a visible document is not proof of focus.
+        int changes=0;
+        Action<string> traceFocus=delegate(string boundary){
+            if(changes++>=48||window.IsDisposed||v.IsDisposed)return;
+            File.AppendAllText(Path.Combine(folder,"focus.txt"),DateTime.UtcNow.ToString("o")+" "+boundary+
+                " containsFocus="+window.ContainsFocus+" viewFocus="+v.ContainsFocus+
+                " activeWindow="+(Form.ActiveForm==window)+" state="+window.WindowState+"\n");
+        };
+        window.Activated+=delegate{traceFocus("activated");};
+        window.Deactivate+=delegate{traceFocus("deactivate");};
+        v.Enter+=delegate{traceFocus("enter");};
+        v.Leave+=delegate{traceFocus("leave");};
+        traceFocus("start");
+        await Read("entry focus boundary","({clock:Date.now()===1797384080256,focus:document.hasFocus(),visible:document.visibilityState,star:!!q11('#star')})");
         await Check("resume clock","Date.now()===1797384080256&&document.hasFocus()&&document.visibilityState==='visible'&&q11('#star')");
         await Js("q11('#star').click()");
         await Visit("settings");
@@ -281,6 +296,8 @@ static partial class Probes {
             using(var file=new StreamWriter(new FileStream(Path.Combine(folder,"clock-"+key+".json"),FileMode.CreateNew)))file.Write(snapshots);
             string result=await Js("release8()");
             using(var file=new StreamWriter(new FileStream(Path.Combine(folder,"resume-"+key+".json"),FileMode.CreateNew)))file.Write(result);
+            await Read("release focus boundary "+key,"({released:history8.released,planner:!!q11('.trip-planner'),focus:document.hasFocus(),visible:document.visibilityState,active:document.activeElement?.tagName})");
+            File.AppendAllText(log,"release-window "+key+" containsFocus="+window.ContainsFocus+" viewFocus="+v.ContainsFocus+" activeWindow="+(Form.ActiveForm==window)+" state="+window.WindowState+"\n");
             await Check("resume released "+key,"history8.released&&!q11('.trip-planner')&&document.hasFocus()");
             if(File.ReadAllLines(trace).Length!=6+(i+1)*6)throw new InvalidDataException("unexpected public packet count");
         }

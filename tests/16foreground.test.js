@@ -29,7 +29,7 @@ function lab(t,options={}){
   })
   global('setInterval',fn=>{intervals.add(fn);return fn})
   global('clearInterval',fn=>intervals.delete(fn))
-  const opts={ar:!!options.ar,initialProfile:'R',readOnly:!!options.readOnly,imperial:false}
+  const opts={ar:!!options.ar,initialProfile:'R',get readOnly(){return !!options.readOnly},imperial:false}
   let close=atlas(mount,opts)
   t.after(()=>close())
   return {
@@ -209,4 +209,19 @@ test('A8 the atlas refuses clock conflicts before rendering even for a local or 
   assert(a.check.disabled)
   a.fire(true);a.fire(false);a.show();a.timer();a.check.onclick()
   assert.equal(a.workers.length,1)
+})
+
+test('An open atlas rechecks lost storage permission before timer, manual and region requests',t=>{
+  const state={readOnly:false}
+  const a=lab(t,state)
+  assert.equal(a.workers[0].msg.readOnly,false)
+  a.workers[0].onmessage({data:{done:true}})
+  state.readOnly=true
+  a.move(hour)
+  a.timer()
+  a.check.onclick()
+  assert.equal(a.workers.length,1)
+  a.last('atlas-region').onchange()
+  assert.equal(a.workers.length,2)
+  assert.equal(a.workers[1].msg.readOnly,true)
 })

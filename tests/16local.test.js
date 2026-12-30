@@ -97,7 +97,7 @@ test('pause is opt in, applies to both channels and prevents the online recovery
     current:{error:'network'},pollution:{error:'network'},popup:'',loadWeather:onLoad,loadAir:onLoad}
   runInNewContext(code+';update(true);pendingSite=s.city;retryPending()',env)
   assert.deepEqual(seen,[[true,true],[true,true]])
-  assert.match(ui,/readOnly:locked\|\|s\.networkPaused/)
+  assert.match(ui,/get readOnly\(\)\{return locked\|\|s\.networkPaused\|\|!cache\.permitsRequests\(\)\}/)
 })
 test('cart and advancing survey accept pinned replay only and never swallow failed subsections',()=>{
   const cart=read('windows/Cart.cs'),offline=read('windows/OfflineReplay.cs'),survey=read('windows/Survey.cs')

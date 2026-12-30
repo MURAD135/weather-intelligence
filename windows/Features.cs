@@ -153,7 +153,9 @@ static partial class Probes {
         await Capture("expired-local");
         await Visit("settings");
         await Js("q11('#extra .remove').click();q11('#accept').click()");
-        await Check("erased paused profile","!Object.keys(localStorage).some(k=>k.startsWith('wi:2:'))&&!q11('.pause-setting input').checked");
+        await Check("erased paused profile","!Object.keys(localStorage).some(k=>k.startsWith('wi:2:'))&&q11('.pause-setting input')?.checked&&q11('.pause-setting input').disabled&&q11('.connection-offline')&&q11('.connection-online')&&q11('#refresh').disabled");
+        await Js("window.dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'))");
+        await Check("erased profile requires explicit fresh choice","!pref11()&&q11('.connection-panel')&&q11('#refresh').disabled");
         var trace=File.ReadAllLines(Path.Combine(folder,"replay.txt"));
         if(trace.Length!=6||!trace[4].StartsWith("capture ")||!trace[5].StartsWith("capture "))throw new InvalidDataException();
         File.AppendAllText(log,"PASS no further external requests beyond first two initial fixture reads\n");

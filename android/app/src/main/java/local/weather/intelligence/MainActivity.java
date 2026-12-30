@@ -21,6 +21,7 @@ import android.widget.FrameLayout;
 import androidx.webkit.WebViewAssetLoader;
 import java.io.ByteArrayInputStream;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class MainActivity extends Activity {
     private static final String ASSET_HOST = "appassets.androidplatform.net";
@@ -158,6 +159,8 @@ public final class MainActivity extends Activity {
     private boolean foreground;
     private long lastTick = -1000L;
     private int qaRequests, qaAccepted;
+    // Count accepted provider dispatch attempts, including failed deliveries. No URLs are retained.
+    private final AtomicInteger qaProviderAttempts = BuildConfig.FEEDBACK_PROBE ? new AtomicInteger() : null;
     private int qaTransportErrors, qaHttpErrors, qaLocalErrors, qaRendererExits;
 
     // QA-only, activity-lifetime counters for the native handoff. No page values,
@@ -173,6 +176,11 @@ public final class MainActivity extends Activity {
                 && args.length == 1 && "weather-health".equals(args[0])) {
             writer.println("weather-health transport=" + qaTransportErrors + " http=" + qaHttpErrors
                 + " local=" + qaLocalErrors + " renderer=" + qaRendererExits);
+            return;
+        }
+        if (BuildConfig.FEEDBACK_PROBE && args != null
+                && args.length == 1 && "weather-network".equals(args[0])) {
+            writer.println("weather-network attempts=" + qaProviderAttempts.get());
             return;
         }
         super.dump(prefix, fd, writer, args);
@@ -315,7 +323,10 @@ public final class MainActivity extends Activity {
                 if (!"GET".equals(request.getMethod()) || !"https".equals(uri.getScheme())
                         || request.isRedirect()) return denied();
                 if (request.isForMainFrame() && !HOME.equals(uri.toString())) return denied();
-                if (endpoint(uri)) return null;
+                if (endpoint(uri)) {
+                    if (BuildConfig.FEEDBACK_PROBE) qaProviderAttempts.incrementAndGet();
+                    return null;
+                }
                 String path = uri.getEncodedPath();
                 if (!ASSET_HOST.equals(uri.getEncodedAuthority()) || path == null ||
                         !path.startsWith("/assets/") || path.contains("..") ||
@@ -330,6 +341,7 @@ public final class MainActivity extends Activity {
                 if (path.startsWith("/assets/noaa/")) {
                     if (uri.getEncodedQuery() != null || uri.getEncodedFragment() != null
                             || Nomads.upstream(path, java.time.Instant.now()) == null) return denied();
+                    if (BuildConfig.FEEDBACK_PROBE) qaProviderAttempts.incrementAndGet();
                     byte[] data = Nomads.fetch(path);
                     java.util.Map<String,String> headers = new java.util.HashMap<>();
                     headers.put("Cache-Control", "no-store");

@@ -21,7 +21,8 @@ function database(){
   const store={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k),
     get length(){return data.size},key:i=>[...data.keys()][i]}
   function save(name,options={}){
-    store.setItem(key,JSON.stringify(local.preferences({favorites:[baghdad],nicknames:{[id]:name},...options})))
+    store.setItem('wi:2:online','1')
+    store.setItem(key,JSON.stringify(local.preferences({networkPaused:false,connectionChosen:true,favorites:[baghdad],nicknames:{[id]:name},...options})))
   }
   return {store,data,save}
 }
@@ -42,7 +43,8 @@ async function view(store,writer,locks=true){
     $:id=>Object.assign(nodes[id]??={},{setAttribute:noop,addEventListener:noop}),
     setInterval:noop,saveHere:noop,tick:noop,colors:noop,installWeatherTicks:noop,installSearchEscape,render:noop,controls:noop,status:noop,resetComparison:noop,
     page:'home',navigate:noop}
-  const code=[section('const send=transport','const system=matchMedia'),section('function update(force','function choose(loc)'),
+  ctx.persist=()=>{ctx.failed=!ctx.cache.write('settings',ctx.s)}
+  const code=[section('function decideConnection(','function connectionPanel('),section('const send=transport','const system=matchMedia'),section('function update(force','function choose(loc)'),
     section('function dismiss()','function ageKey('),section('function boot(writable,coordinated=true)','async function startSession()')].join('\n')
   runInNewContext(code,ctx)
   ctx.boot(writer,locks)
@@ -50,9 +52,19 @@ async function view(store,writer,locks=true){
   return {ctx,events,nodes,results,sent,submit:async q=>{nodes.query.value=q;ctx.submit();await wait()},
     notify:()=>events.storage({key,newValue:store?.getItem(key)}),reload:()=>ctx.reloaded}
 }
+async function enable(v){
+  assert.equal(v.sent.length,0)
+  assert.equal(v.ctx.s.networkPaused,true)
+  assert.equal(v.ctx.s.connectionChosen,false)
+  assert.equal(v.ctx.decideConnection(true,{isConnected:true}),true)
+  await wait()
+}
 test('R11 genuinely missing settings retain initial startup and writer can submit a city',async()=>{
   const {store}=database()
   const v=await view(store,true)
+  await v.submit('Helsinki')
+  assert.equal(v.sent.length,0)
+  await enable(v)
   assert.equal(v.sent.length,2)
   await v.submit('Helsinki')
   assert.equal(v.sent.length,3)
@@ -88,6 +100,9 @@ test('R11 invalid settings pause, cannot be overwritten and allow explicit clear
     assert.equal(cache.clear(true),true)
     assert.equal(cache.settingsBlocked,false)
     assert.equal(data.has(key),false)
+    const reset=await view(store,true)
+    await enable(reset)
+    assert.equal(reset.sent.length,2)
     assert.equal((await view(store,true)).sent.length,2)
   }
 })
@@ -154,6 +169,7 @@ test('R11 legacy settings lacking optional pause and labels retain the old state
   const v=await view(store,true)
   assert(!v.ctx.cache.settingsBlocked)
   assert.equal(v.ctx.s.ar,false)
+  await enable(v)
   assert.equal(v.sent.length,2)
   assert.equal(v.ctx.s.favorites.length,1)
 })
@@ -289,7 +305,12 @@ test('R11 failed label edits keep the durable name private across forecast-only 
       }
       assert.equal(cache.clear(true),true)
       await v.submit(other)
-      assert.equal(v.sent.length,5)
+      assert.equal(v.sent.length,4)
+      assert.equal(cache.permitsRequests(),false)
+      const reset=await view(store,true)
+      await enable(reset)
+      await reset.submit(other)
+      assert.equal(reset.sent.length,3)
     }
   }
 })

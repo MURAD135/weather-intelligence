@@ -22,6 +22,11 @@ const key='wi:2:settings'
 // fetches which deliberately ignore abort, plus the queued native lock callback.
 function session({pending=false,fail=false,competing=false}={}){
   const callbacks={},windows={},nodes={},calls=[],events=[],network=[],objects=new Map()
+  // Exercise real outstanding work after an explicit saved online choice.
+  if(!pending&&!competing&&!fail){
+    objects.set(key,JSON.stringify({networkPaused:false,connectionChosen:true}))
+    objects.set('wi:2:online','1')
+  }
   const addEventListener=(k,handle)=>{(callbacks[k]??=[]).push(handle)}
   const store={getItem:k=>objects.get(k)??null,setItem:(k,v)=>{objects.set(k,v);events.push('write')},
     removeItem:k=>{objects.delete(k);events.push('remove')},key:i=>[...objects.keys()][i],get length(){return objects.size}}
@@ -68,6 +73,7 @@ for(const persisted of [false,true])test('R11 writer aborts before handover, ign
   assert(query.aborted&&comparison.aborted)
   assert.equal(events.at(-1),'handover')
   assert.deepEqual(events.slice(0,-1).sort(),['abort-air','abort-temperature','dispose','timer'])
+  objects.delete('wi:2:online')
   objects.set(key,JSON.stringify({networkPaused:true}))
   // A late direct write, clear, reconnect, or even a successful old response cannot
   // overwrite a new writer's choice. This includes a receiver ignoring AbortSignal.
@@ -147,4 +153,27 @@ test('R11 an erase waiting for a database handle cannot start after the writer h
   await assert.rejects(clear,/retired/)
   await assert.rejects(clearCycles(()=>active),/retired/)
   assert.deepEqual({opens,closes,transactions},{opens:1,closes:1,transactions:0})
+})
+
+test('R11 active writer retires on settings loss and cannot refresh or rewrite from the old view',async()=>{
+  for(const changed of [key,'wi:2:online',null]){
+    const h=session()
+    const {context:c,objects,calls,events}=h
+    assert.equal(calls.length,2)
+    if(changed===null)objects.clear()
+    else objects.delete(changed)
+    assert(!c.cache.permitsRequests())
+    assert(!c.cache.write('settings',c.s))
+    h.fire('storage',{key:changed,newValue:null})
+    assert(c.cache.retired)
+    assert(calls.every(x=>x.signal.aborted))
+    assert(events.includes('reload'))
+    h.windows.online()
+    c.update(true)
+    assert.equal(calls.length,2)
+    assert(!c.cache.write('settings',c.s))
+    h.fire('pagehide',{persisted:false})
+    await h.promise
+    assert.equal(events.filter(x=>x==='dispose').length,1)
+  }
 })

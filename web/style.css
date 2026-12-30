@@ -158,6 +158,7 @@ header{padding-block:20px;gap:22px}
 .setting input{width:20px;height:20px;flex:none}
 .facts{margin-top:var(--gap);font-size:.9rem;padding-block:14px}
 footer{padding:19px 6px}
+footer a{display:inline-block;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
 dialog{width:min(90%,450px);color:var(--ink)}
 dialog p{margin:16px 0}
 dialog::backdrop{background:#09193299}
@@ -481,4 +482,31 @@ button.cell:focus-visible{outline-offset:-3px}
     background:var(--tint);color:var(--sub)
   }
   .preference-panel .setting:has(input[type=checkbox]:enabled):hover input{border-color:var(--blue)}
+}
+
+/* Connection choice uses the same surfaces and type on the home and settings screens. */
+#welcome.connection-start{padding:0;overflow:visible;background:transparent;border:0}
+.connection-panel{max-width:48rem;margin:0 auto var(--gap);padding:clamp(17px,3.4vw,32px);text-align:start;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius)}
+.connection-heading{display:flex;gap:16px;align-items:center}
+.connection-emblem{display:grid;place-items:center;position:relative;width:54px;height:54px;border-radius:18px;background:var(--tint);flex:none;color:var(--blue)}
+.connection-emblem::before{content:'';position:absolute;left:12px;top:9px;width:15px;height:15px;background:#ffca59;border-radius:50%}
+.connection-emblem .lineicon{width:31px;height:31px;position:relative;fill:var(--card);margin:5px 0 0 2px}
+.connection-site{display:flex;align-items:baseline;gap:.5em;flex-wrap:wrap;color:var(--sub);font-size:.875rem}
+.connection-site bdi{color:var(--blue);font-weight:720}
+.connection-heading h2{margin-block-start:3px;font-size:clamp(1.16rem,3vw,1.55rem);line-height:1.4;letter-spacing:normal}
+.connection-message{display:grid;gap:.55rem;margin-block:1.25rem;line-height:1.75;font-size:1rem}
+.connection-message p+p{color:var(--sub)}
+.connection-actions{display:flex;flex-wrap:wrap;gap:10px}
+.connection-actions .soft{flex:1 1 13rem;min-height:50px;font-size:.97rem;white-space:normal;line-height:1.5;border:1px solid var(--line);color:var(--blue);background:var(--tint)}
+.connection-actions .soft:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:var(--card)}
+.connection-actions .soft:active:not(:disabled){border-color:var(--blue)}
+.connection-details{margin-block-start:14px;font-size:.9rem;color:var(--sub)}
+.connection-details summary{min-height:44px;padding-block:11px;font-weight:650}
+.connection-details p{margin-block:6px;line-height:1.7}
+@media(max-width:540px){
+  .connection-heading{gap:12px}
+  .connection-emblem{width:44px;height:44px;border-radius:14px}
+  .connection-emblem::before{left:8px;top:6px}
+  .connection-message{margin-block:1rem;font-size:.94rem}
+  .connection-actions .soft{flex-basis:100%}
 }

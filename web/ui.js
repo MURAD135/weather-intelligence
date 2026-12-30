@@ -17,7 +17,7 @@ import {transport} from './network.js'
 
 const send=transport((...args)=>{requests++;return fetch(...args)})
 const get=(url,...args)=>{
-  if(s.networkPaused||cache.reader||cache.retired)return Promise.reject(Error('paused'))
+  if(s.networkPaused||cache.reader||cache.retired||!cache.permitsRequests())return Promise.reject(Error('paused'))
   if(String(url).startsWith('https://geocoding-api.open-meteo.com/')){
     const name=new URL(url).searchParams.get('name')
     if(cache.settingsBlocked||localTerm(s,name)||cache.protectsName(name))return Promise.reject(Error('query'))
@@ -163,7 +163,7 @@ function controls(){
   text('interval',t('اختر ساعة للتفاصيل، ثم حرّك المؤشر لتغيير الوقت.','Select an hour for details, then drag the slider to change the time.'))
   text('uncertain',t('الصغرى ثم العظمى. اختر يومًا للتفاصيل. يزداد عدم اليقين مع بُعد الموعد.','Low then high. Select a day for details. Later forecasts are less certain.'))
   text('about',t('المصادر وطبيعة البيانات','Sources & data quality'))
-  text('privacy',cache.reader?word(cache.viewNotice):s.networkPaused?word('paused'):t('تجربة شخصية غير تجارية. تُرسل عبارة البحث وإحداثيات المكان إلى Open-Meteo.','Private non-commercial use. Searches and coordinates go to Open-Meteo.'))
+  text('privacy',cache.reader?word(cache.viewNotice):!s.connectionChosen?t('الطقس والبحث عبر الإنترنت اختياريان.','Online weather and search are optional.'):s.networkPaused?word('paused'):t('تجربة شخصية غير تجارية. تُرسل عبارة البحث وإحداثيات المكان إلى Open-Meteo.','Private non-commercial use. Searches and coordinates go to Open-Meteo.'))
   text('cancel',t('إلغاء','Cancel'))
 }
 function go(next,point=null){
@@ -186,6 +186,8 @@ function go(next,point=null){
 }
 // A one-render handoff only. Never persist pins or chart timestamps.
 function change(k,v){
+  // Transient notices are localized when created. Persistent warnings are rendered anew.
+  if(k==='ar'&&s.ar!==v)popup=''
   s[k]=v;persist();controls()
   if(!['imperial','ar','theme','hours','days'].includes(k)){render();return}
   redrawReading(true)
@@ -232,7 +234,7 @@ function star(){
 }
 function status(){
   const data=valid(current), age=current.data && freshness(current.data,Date.now())
-  const flags=[s.networkPaused&&!cache.reader&&'paused',current.busy&&'loading',current.error,age==='expired'?'expired':age==='stale'?'stale':current.local&&'local',
+  const flags=[s.networkPaused&&!cache.reader&&(s.connectionChosen||!['home','settings'].includes(page))&&'paused',current.busy&&'loading',current.error,age==='expired'?'expired':age==='stale'?'stale':current.local&&'local',
     !locked&&(failed||current.saveFailed||pollution.saveFailed)&&'save'].filter(Boolean)
   if(data) {
     const {hours,days}=outlook(data,Date.now(),s.hours,s.days)
@@ -1157,26 +1159,47 @@ function recentClearButton(parent){
 }
 function clearData(all){
   text('question',all?t('مسح جميع بيانات هذا الإصدار؟','Clear all data for this version?'):t('مسح التوقعات المحفوظة؟','Clear cached forecasts?'))
-  text('explain',all?t('ستُحذف المواقع والإعدادات وبيانات الطقس والهواء. عند إعادة الفتح يعود التطبيق إلى بغداد وتُستأنف طلبات الطقس.','Locations, settings and weather snapshots will be erased. Next launch starts in Baghdad and resumes weather requests.'):t('ستبقى الإعدادات والمدن. سيحتاج التحديث التالي إلى اتصال.','Locations and preferences will stay. The next update needs a connection.'))
+  text('explain',all?t('ستُحذف المواقع والإعدادات وبيانات الطقس والهواء. يعود التطبيق إلى بغداد وينتظر اختيار الاتصال من جديد.','Locations, settings and weather snapshots will be erased. The app returns to Baghdad and waits for a new connection choice.'):t('ستبقى الإعدادات والمدن. سيحتاج التحديث التالي إلى اتصال.','Locations and preferences will stay. The next update needs a connection.'))
   text('accept',t('تأكيد المسح','Confirm deletion'))
-  $('accept').onclick=async()=>{
-    if(clearing)return
+  const confirmErase=async()=>{
+    if(clearing||locked||cache.retired||!$('confirm').open||$('accept').onclick!==confirmErase)return
     clearing=true;resetRecovery();dismiss()
     $('accept').disabled=true
     try{
-      if(locked||current.busy||pollution.busy||comparing)throw Error('busy')
+      if(all){
+        loadWeather.cancel?.()
+        loadAir.cancel?.()
+        resetComparison()
+        s.networkPaused=true
+        s.connectionChosen=false
+        if(!cache.revokeOnline())throw Error('revocation')
+      }
+      if(current.busy||pollution.busy||comparing)throw Error('busy')
       await (await import('./updates.js')).clearCycles(()=>!cache.retired)
       if(cache.retired)return
       ;(await import('./grid-data.js')).clearBundledGrid()
       if(!cache.clear(all))throw Error('storage')
       clearHistory()
       delete current.previous
-    }catch{popup=t('لم يكتمل المسح.','Clearing was incomplete.');status();return}
+    }catch{
+      if(all&&!cache.retired){
+        cache.holdAfterReset()
+        resetComparison()
+        s=preferences({networkPaused:true,connectionChosen:false,privacySearch:true})
+        current={};pollution={}
+        $('query').value=''
+        controls()
+      }
+      popup=t('لم يكتمل المسح.','Clearing was incomplete.')
+      if(all&&!cache.retired)render()
+      else status()
+      return
+    }
     finally{if(!cache.retired){clearing=false;$('accept').disabled=false;$('confirm').close()}}
     resetComparison();dismiss()
     if(all){
       if(cache.write('reset',true))cache.clear(false)
-      s=preferences();current={}; pollution={};controls()
+      s=cache.loadSettings();current={}; pollution={};controls()
       $('report').hidden=true
       $('query').value=''
       for(const key of ['city','degree','zone','hero-range','hours','days','brief','sky','times','airPeek','quick','feels','condition','conditions','sun'])$(key).replaceChildren()
@@ -1185,6 +1208,7 @@ function clearData(all){
     if(all)failed=false
     render()
   }
+  $('accept').onclick=confirmErase
   $('confirm').showModal()
 }
 function aboutLinks(){
@@ -1208,7 +1232,7 @@ function showIdentity(open){
     mark.innerHTML=glyph('cloud')
     const title=el(hero,'h2','','Weather Intelligence')
     title.dir='ltr'
-    el(hero,'bdi','','v0.4.0-alpha.1  ·  R11a9  /  '+(/Android/i.test(navigator.userAgent)?'Android · 15':'Windows · 0.4.0.17')).dir='ltr'
+    el(hero,'bdi','','v0.4.0-alpha.1  ·  R11a10  /  '+(/Android/i.test(navigator.userAgent)?'Android · 16':'Windows · 0.4.0.18')).dir='ltr'
     const body=el(d,'div','id-body')
     const owner=el(body,'div','id-owner')
     // Provisional seal from the owner's example, confined to About.
@@ -1242,11 +1266,14 @@ function showIdentity(open){
       'تجري مقارنة النقطتين على الجهاز. يرسل زر طلب توقّع النقطة إحداثيات المؤشر المعروضة على الزر إلى Open-Meteo. يُضاف الموقع إلى القائمة الأخيرة بعد نجاح الطلب إذا فعّلت حفظها.',
       'Two-point comparisons run locally. Request point forecast sends the coordinates shown on the button to Open-Meteo. A successful lookup can add the point to recent places if you opt in.'))
     el(body.lastChild,'p','',t(
-      'قد يُعاد إرسال إحداثيات المدينة عند الفتح أو التحديث أو عودة الاتصال. إخفاء الاقتراحات لا يمسح المدن. يطلب الأطلس حقولًا لنطاقات ثابتة من NOAA عبر NOMADS.',
-      'Opening the app, refreshing or reconnecting can resend the selected coordinates. Hiding suggestions retains saved places. The atlas requests fixed grid areas from NOAA via NOMADS.'))
+      'يبدأ الملف الجديد دون طلبات طقس حتى تختار الاتصال. بعد التفعيل قد يُعاد إرسال إحداثيات المدينة عند الفتح أو التحديث أو عودة الاتصال. إخفاء الاقتراحات لا يمسح المدن. يطلب الأطلس حقولًا لنطاقات ثابتة من NOAA عبر NOMADS.',
+      'A new profile waits for you to enable requests. Once enabled, opening the app, refreshing or reconnecting can resend the selected coordinates. Hiding suggestions retains saved places. The atlas requests fixed grid areas from NOAA via NOMADS.'))
     el(body.lastChild,'p','',t(
       'تُطابق تسميات المفضلة على الجهاز. يوقف خيار الخصوصية طلبات الطقس والبحث الجديدة. قد تكتمل طلبات سابقة. النافذة الإضافية تعرض المحتوى المحفوظ فقط. عند تعذّر قراءة الإعدادات يتوقّف الاتصال تلقائيًا.',
       'Favorite labels are matched on this device. Pausing stops new weather and search requests. Earlier requests may finish. A second window displays saved content only. Requests pause if settings cannot be read.'))
+    if(!mobile)el(body.lastChild,'p','',t(
+      'يستخدم هذا الإصدار من Windows ملفًا مستقلًا. يقتصر تغيير الاتصال أو مسح البيانات هنا على هذا الملف ولا يمس النسخ السابقة.',
+      'This Windows revision uses its own profile. Changing the connection choice or clearing data here affects only this profile. Older profiles stay intact.'))
     section(t('مصادر البيانات','Data sources'),t('توقعات وتقديرات تجريبية. راجع مركز جودة البيانات لمعرفة الصلاحية والدقة المتاحة.','Experimental forecasts and estimates. Check Data Quality Center for validity times and spatial resolution.'))
     el(body.lastChild,'bdi','','Open-Meteo · GeoNames · NOAA GFS / GEFS-Chem · AWC METAR · CAMS').dir='ltr'
     const l=section(t('التراخيص والإسناد','Licences & attribution'),t('حُوّلت الوحدات وحُسبت الفروق محليًا. تبقى حقوق البيانات والخرائط والمكتبات لأصحابها.','Unit conversions and differences are computed locally. Third-party data, maps and libraries retain their respective rights.'))
@@ -1285,7 +1312,75 @@ function showIdentity(open){
     d.scrollTop=0
     close.focus({preventScroll:true})
 }
+// The decision is scoped to this writable profile. Never reuse a detached button
+// after navigation, a settings reset, window handover or a second activation.
+function decideConnection(online,source,first=true){
+  if(typeof online!=='boolean'||!source?.isConnected||source.disabled||clearing||
+     cache.reader||cache.retired||cache.resetFailed)return false
+  if(first){
+    if(s.connectionChosen||!s.networkPaused||locked||cache.settingsBlocked)return false
+  }else if(!s.connectionChosen||source.checked!==!online||online!==s.networkPaused||
+           page!=='settings'||source!==document.querySelector('.pause-setting input'))return false
+  dismiss()
+  $('query').value=''
+  resetComparison()
+  const temporary=cache.settingsBlocked
+  if(!online)cache.revokeOnline()
+  s.connectionChosen=true
+  s.networkPaused=!online
+  if(!temporary)persist()
+  if(online&&((!temporary&&failed)||!cache.grantOnline())){
+    s.connectionChosen=!first
+    s.networkPaused=true
+    cache.revokeOnline()
+    if(!temporary&&!failed)persist()
+    failed=true
+    popup=t('تعذّر حفظ الاختيار. بقي الاتصال متوقفًا.','Could not save this choice. Requests remain paused.')
+    status()
+    return false
+  }
+  controls()
+  update(false)
+  return true
+}
+function connectionPanel(root){
+  const box=el(root,'section','connection-panel')
+  box.setAttribute('aria-labelledby','connection-title')
+  const head=el(box,'div','connection-heading')
+  const icon=el(head,'span','connection-emblem')
+  icon.innerHTML=glyph('cloud')
+  const caption=el(head,'div','connection-caption')
+  const tag=el(caption,'p','connection-site')
+  el(tag,'span','',t('الموقع المحدّد','Selected place'))
+  el(tag,'bdi','',city(s.city))
+  const title=el(caption,'h2','',t('كيف تريد عرض الطقس؟','Online or offline weather?'))
+  title.id='connection-title'
+  const body=el(box,'div','connection-message')
+  el(body,'p','',t('عند الاتصال، يتلقى Open-Meteo إحداثيات الموقع للتوقعات وجودة الهواء، وأسماء المدن عند البحث، ونقاط الرحلة عند طلبها.',
+    'Online, Open-Meteo receives the selected coordinates for forecasts and air quality, city searches and any route points you submit.'))
+  el(body,'p','',t('دون اتصال، يمكنك استكشاف الخريطة المؤرّخة وأي توقعات محفوظة. غيّر اختيارك من الإعدادات.',
+    'Offline, explore the archived map and any saved forecasts. Change this choice in Settings.'))
+  const actions=el(box,'div','connection-actions')
+  function select(online,source){
+    if(!decideConnection(online,source))return
+    const focus=page==='settings'?document.querySelector('.pause-setting input'):
+      (online?$('query'):document.querySelector('#welcome .offline-map')||$('query'))
+    focus?.focus({preventScroll:true})
+    focus?.scrollIntoView({block:'nearest',behavior:'instant'})
+  }
+  const local=button(actions,t('البقاء دون اتصال','Stay offline'),()=>select(false,local),'soft connection-offline','map')
+  const online=button(actions,t('الاتصال وعرض الطقس','Enable online weather'),()=>select(true,online),'soft connection-online','refresh')
+  const details=el(box,'details','connection-details')
+  el(details,'summary','',t('الخصوصية ومصادر البيانات','Privacy and data sources'))
+  el(details,'p','',t('تُحفظ المدينة وتفضيلاتك على هذا الجهاز. لا نطلب موقع الجهاز تلقائيًا. تسجيل آخر المواقع متوقف افتراضيًا.',
+    'This device stores the selected place and preferences. No automatic device location request. Recent locations are off by default.'))
+  el(details,'p','',t('يمكن أن تتضمن سجلات Open-Meteo إحداثيات لمدة تصل إلى 90 يومًا. تستقبل NOAA طلبات الخرائط المتصلة لمناطق محددة. قد يرى المزوّدون عنوان الإنترنت.',
+    'Open-Meteo logs can contain coordinates for up to 90 days. NOAA receives online map requests for fixed areas. Providers can see your IP address.'))
+  el(details,'p','',t('يشمل اختيارك طلبات الطقس والبحث لهذا الملف. الروابط الخارجية واتصالات النظام منفصلة. الاستخدام التجريبي الشخصي فقط.',
+    'This choice applies to weather and search requests for this profile. System traffic and external links are separate. For private evaluation only.'))
+}
 function settings(root){
+  if(!s.connectionChosen&&!cache.reader&&!cache.settingsBlocked)connectionPanel(root)
   quality(root,s.ar,s.city,current.data,pollution.data,city(s.city))
   const duo=el(root,'div','duo')
   const setup=el(duo,'section','panel preference-panel')
@@ -1308,13 +1403,16 @@ function settings(root){
     if(k==='interval'&&locked)choice.disabled=true
   }
   function toggle(row,on,fn) {
-    const c=el(row,'input');c.type='checkbox';c.checked=on;c.onchange=()=>fn(c.checked)
+    const c=el(row,'input');c.type='checkbox';c.checked=on;c.onchange=()=>fn(c.checked,c)
     if(row.dataset.pref)c.setAttribute('role','switch')
   }
   for(const [k,title] of [['advanced',t('الوضع المتقدم','Advanced')],['compact',t('عرض مكثف','Compact layout')],['reduced',t('تقليل الحركة','Reduce motion')]])
     toggle(setting(title,k),s[k],v=>change(k,v))
   if(cache.reader){
     note(setup,word(cache.viewNotice))
+  }else if(cache.resetFailed){
+    badge(setup,t('لم يكتمل المسح. توقفت الطلبات وحفظ التغييرات. أعد محاولة مسح جميع البيانات قبل الإغلاق.',
+      'Clearing was incomplete. Requests and saving are paused. Retry Clear all data before closing.'))
   }else if(cache.settingsBlocked){
     const reason=s.networkPaused?t('توقفت الطلبات لتعذّر قراءة إعداداتك. يمكنك استئناف الطقس لهذه الجلسة.',
       'Requests paused because settings could not be read. Weather can resume for this session.'):
@@ -1326,14 +1424,15 @@ function settings(root){
   }
   const pause=setting(t('إيقاف طلبات الطقس والبحث','Pause weather and search requests'),'networkPaused')
   pause.classList.add('pause-setting')
-  toggle(pause,s.networkPaused,v=>{
-    if(clearing)return
-    if(cache.reader)return
-    s.networkPaused=v
-    dismiss();resetComparison();persist();controls();update(false)
+  toggle(pause,s.networkPaused,(v,c)=>{
+    if(!decideConnection(!v,c,false)){c.checked=s.networkPaused;return}
     document.querySelector('.pause-setting input')?.focus({preventScroll:true})
   })
-  if(cache.reader)pause.querySelector('input').disabled=true
+  if(cache.reader||!s.connectionChosen)pause.querySelector('input').disabled=true
+  if(s.connectionChosen&&s.networkPaused&&!cache.reader)note(setup,t(
+    'عند الاستئناف يتلقى Open-Meteo إحداثيات المدينة للطقس والهواء، وأسماء المدن ونقاط الرحلة عند طلبها.',
+    'On resume, Open-Meteo receives city coordinates for weather and air quality, plus searches and route points you submit.'))
+  if(!cache.reader&&failed&&s.networkPaused)note(setup,t('تعذّر حفظ الإيقاف. قد تعود الإعدادات السابقة بعد إغلاق التطبيق.','Could not save the pause. Earlier settings may return when you reopen the app.'))
   if(!cache.reader&&!cache.settingsBlocked)note(setup,t('يستمر الإيقاف بعد إعادة الفتح عند نجاح الحفظ. تبقى اللقطات بعمرها الأصلي والخريطة المؤرّخة متاحة. قد تكتمل طلبات بدأت سابقًا. لا يشمل الإيقاف الروابط الخارجية أو اتصالات النظام.',
     'When saved, this pause survives restart. Saved forecasts keep their original ages. The archived map remains available. Existing requests may finish. System connections and external links are separate.'))
   const hideSaved=setting(t('إخفاء اقتراحات المدن المحفوظة أثناء البحث','Hide saved places in search suggestions'),'privacySearch')
@@ -1420,7 +1519,10 @@ function explore(root,data){
     const show=(atlas,carry)=>{
       if(signal.aborted)return
       state.remove()
-      const stop=atlas(root,{initialProfile:selected.atlasProfile,readOnly:locked||s.networkPaused,data:data||{location:s.city},ar:s.ar,imperial:s.imperial,onCoordinate:s.networkPaused||cache.reader?null:coords,favorites:s.favorites,
+      const stop=atlas(root,{initialProfile:selected.atlasProfile,
+        // A running atlas must recheck the same permission before each batch.
+        get readOnly(){return locked||s.networkPaused||!cache.permitsRequests()},
+        data:data||{location:s.city},ar:s.ar,imperial:s.imperial,onCoordinate:s.networkPaused||cache.reader||!cache.permitsRequests()?null:coords,favorites:s.favorites,
         prefs:s.mapPrefs,save:obj=>{s.mapPrefs=obj;persist()},reduced:s.reduced},carry)
       stopPage=()=>{control.abort();stop()}
       stopPage.take=()=>({atlas,carry:stop.take()})
@@ -1446,7 +1548,7 @@ function explore(root,data){
     if(signal.aborted)return release()
     const expired=Date.now()>grid.times.at(-1)
     state.textContent=(expired?t('أرشيف','Archive'):t('لقطة ثابتة','Fixed run'))+' · ⁦'+new Date(grid.run).toISOString().slice(0,16).replace('T',' ')+' UTC⁩ · '+t('التحديث للمدينة فقط','Refresh applies to city only')
-    const dispose=renderExplorer(el(root,'div','regional'),{grid,data:data||{location:s.city},ar:s.ar,imperial:s.imperial,onCoordinate:s.networkPaused||cache.reader?null:coords,favorites:s.favorites,
+    const dispose=renderExplorer(el(root,'div','regional'),{grid,data:data||{location:s.city},ar:s.ar,imperial:s.imperial,onCoordinate:s.networkPaused||cache.reader||!cache.permitsRequests()?null:coords,favorites:s.favorites,
       prefs:s.mapPrefs,save:obj=>{s.mapPrefs=obj;persist()},reduced:s.reduced,selection})
     stopPage=()=>{control.abort();dispose();release()}
     stopPage.take=()=>({fixed:dispose.selection?.()})
@@ -1495,9 +1597,12 @@ function render(){
     for(const id of ['sky','quick','brief','hour-field','hours','hour-panel','days','conditions','sun','airPeek','dayPick'])$(id).replaceChildren()
   }
   const welcome=$('welcome')
-  welcome.hidden=!!data||page!=='home'
+  const ask=page==='home'&&!s.connectionChosen&&!cache.reader&&!cache.settingsBlocked
+  welcome.hidden=page!=='home'||(!!data&&!ask)
+  welcome.classList.toggle('connection-start',ask)
   welcome.replaceChildren()
-  if(!welcome.hidden)emptyHome(welcome)
+  if(ask)connectionPanel(welcome)
+  else if(!welcome.hidden)emptyHome(welcome)
   const root=$('extra')
   root.replaceChildren()
   root.hidden=page==='home'
@@ -1565,7 +1670,7 @@ function render(){
       if(age==='stale')badge(attribution,word('stale')+' · '+(isAir?key==='aqi'?'US AQI':word('dust'):'Open-Meteo'))
     }
     renderMap(holder,{data,air:a,ar:s.ar,imperial:s.imperial,windUnit:s.cityWind,cityLabel:city,
-      comparison:comparisons(),onSource,onSelect:choose,onCoordinate:s.networkPaused||cache.reader?null:coords,initialTime:selected.pointTime,
+      comparison:comparisons(),onSource,onSelect:choose,onCoordinate:s.networkPaused||cache.reader||!cache.permitsRequests()?null:coords,initialTime:selected.pointTime,
       onTime:time=>{selected.pointTime=time;if(time==null)render()}})
     const layer=holder.querySelector('.wx-layer')
     if(layer){
@@ -1577,7 +1682,7 @@ function render(){
 }
 let loadWeather,loadAir,geocode=0
 function update(force=false){
-  if(clearing)return
+  if(clearing||document.querySelector?.('#confirm')?.open===true)return
   resetRecovery()
   attempted=Date.now()
   popup=''
@@ -1590,7 +1695,7 @@ function update(force=false){
 let pendingSite=null,retrySpent=false
 function resetRecovery(){pendingSite=null;retrySpent=false}
 function retryPending(){
-  if(!pendingSite||clearing||locked||s.networkPaused||document.hidden||current.busy||pollution.busy)return false
+  if(!pendingSite||clearing||locked||s.networkPaused||document.hidden||current.busy||pollution.busy||document.querySelector?.('#confirm')?.open===true)return false
   const site=pendingSite
   pendingSite=null
   if(s.city!==site||window.navigator?.onLine===false||retrySpent)return false
@@ -1636,11 +1741,12 @@ function suggestions(){
   box.hidden=false
 }
 function coords(lat,lon){
+  if(clearing||s.networkPaused||!cache.permitsRequests())return
   $('query').value=lat+', '+lon
   submit(true)
 }
 function locate(){
-  if(clearing)return
+  if(clearing||s.networkPaused||!cache.permitsRequests())return
   const token=++geocode
   navigator.geolocation.getCurrentPosition(pos=>{
     if(token===geocode)coords(pos.coords.latitude.toFixed(2),pos.coords.longitude.toFixed(2))
@@ -1663,7 +1769,7 @@ function submit(pair=false){
   if(cache.reader||s.networkPaused||localTerm(s,input)){
     dismiss()
     if(!coordinate){suggestions();if(!box.hidden)return}
-    popup=cache.reader?word(cache.viewNotice):s.networkPaused?word('paused'):t('هذا اسم محلي. افتح الموقع من المدن والمقارنة.','This is a local label. Open it in Locations.')
+    popup=cache.reader?word(cache.viewNotice):s.networkPaused?(s.connectionChosen?word('paused'):t('البحث محلي فقط حتى تختار الاتصال.','Search stays local until you allow online requests.')):t('هذا اسم محلي. افتح الموقع من المدن والمقارنة.','This is a local label. Open it in Locations.')
     status();return
   }
   geocode++;window.scrollTo(0,0)
@@ -1686,7 +1792,7 @@ function ageKey(now){
   return [Math.floor(now/900000),...forecasts.map(x=>x&&freshness(x,now))].join('/')
 }
 function tick(){
-  if(clearing||document.hidden)return
+  if(clearing||document.hidden||document.querySelector?.('#confirm')?.open===true)return
   const now=Date.now()
   if(!s.networkPaused&&!locked&&due(s.interval,attempted,now,current.busy||pollution.busy,document.hidden)){update(true);return}
   if(!locked&&retryPending())return
@@ -1788,6 +1894,13 @@ function boot(writable,coordinated=true){
   addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
   addEventListener('storage',e=>{
     if(cache.retired)return
+    if(!cache.reader&&!locked&&(e.key===null||e.key==='wi:2:settings'||e.key==='wi:2:online')){
+      // The active window never receives storage events for its own writes.
+      // Stop before an old refresh, pending subscriber or theme write can race the new state.
+      retire()
+      location.reload()
+      return
+    }
     if(cache.reader&&(e.key==='wi:2:settings'||e.key===null)){
       const priorBlocked=cache.settingsBlocked,next=cache.loadSettings()
       const keys=['privacySearch','rememberRecent','favorites','recent','nicknames']
@@ -1813,7 +1926,7 @@ function boot(writable,coordinated=true){
   matchMedia('(max-width:540px)').addEventListener('change',navigate)
   document.addEventListener('visibilitychange',tick)
   window.addEventListener('online',()=>{
-    if(clearing||locked||s.networkPaused||retrySpent)return
+    if(clearing||locked||s.networkPaused||retrySpent||document.querySelector?.('#confirm')?.open===true)return
     pendingSite=s.city
     retryPending()
   })

@@ -16,6 +16,143 @@ static partial class Probes {
             await v.CoreWebView2.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent",json);
         }
     }
+    static async Task ConnectionAudit(Form window,double dpi){
+        var args=Environment.GetCommandLineArgs();
+        string trace=Path.Combine(folder,"replay.txt");
+        string begin=File.ReadAllText(trace);
+        if(args.Length!=3||args[1]!="--choice"||args[2]!="--offline-corpus"||
+            !File.ReadAllText(Path.Combine(folder,"binding.txt")).Contains("EMPTY STORAGE")||
+            !begin.Contains("SHA256 e7500d4bac1805293e4ff6bb4e3d7070aa6745519850e1061a3f2940132e1fd2")||
+            File.ReadAllLines(trace).Length!=4)throw new InvalidDataException();
+        await ToolsR11();
+        await Check("fresh profile has no saved decision","!pref11()&&q11('#refresh').disabled&&q11('#report').hidden&&q11('.connection-offline')?.innerText.includes('البقاء دون اتصال')");
+        await Js(@"window.boundary10=()=>{
+            const c=q11('.connection-panel')
+            const buttons=all11('.connection-actions button')
+            const safe=buttons.length===2&&buttons.every(b=>{
+                const r=b.getBoundingClientRect(),css=getComputedStyle(b)
+                return r.width>=48&&r.height>=48&&r.left>=0&&r.right<=innerWidth+1&&!b.disabled&&css.visibility==='visible'&&b.innerText.trim()
+            })
+            return !!c&&c.getAttribute('aria-labelledby')==='connection-title'&&
+                q11('#connection-title')?.innerText.trim()&&c.innerText.includes('Open-Meteo')&&safe&&fit11()
+        }");
+        await Check("opening is actionable and named","boundary10()");
+        await Capture("first-launch");
+        await Js("window.dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'));q11('#query').value='Demo Town';q11('#search').requestSubmit();q11('#units').click()");
+        await Check("offline search notice in Arabic","q11('#status').innerText.includes('البحث محلي')&&q11('#query').value==='Demo Town'");
+        await Js("q11('#lang').click()");
+        await Check("no stale Arabic or translated duplicate after language switch","document.dir==='ltr'&&!q11('#status').innerText.trim()&&q11('#privacy').innerText.includes('optional')");
+        await Js("q11('#search').requestSubmit()");
+        await Check("offline search notice in English","q11('#status').innerText.includes('Search stays local')");
+        await Js("q11('#lang').click();q11('#query').value=''");
+        await Check("no stale English on return","document.dir==='rtl'&&!q11('#status').innerText.trim()");
+        await Check("search and display changes preserve choice","!pref11().connectionChosen&&pref11().networkPaused&&boundary10()");
+        foreach(string state in new[]{"ar-light-1280","ar-dark-390","en-dark-1280","en-light-320","en-dark-800","ar-light-320"}){
+            var parts=state.Split('-');
+            int width=Int32.Parse(parts[2]);
+            window.ClientSize=new Size((int)(width*dpi),(int)((width<500?820:950)*dpi));
+            await Js("if(document.documentElement.lang!=='"+parts[0]+"')q11('#lang').click();set11('#theme','"+parts[1]+"');window.scrollTo(0,0)");
+            await Check("layout "+state,"innerWidth==="+width+"&&document.documentElement.lang==='"+parts[0]+"'&&document.documentElement.dataset.theme==='"+parts[1]+"'&&boundary10()&&pref11().networkPaused&&!pref11().connectionChosen");
+            await Js("q11('.connection-offline').focus({preventScroll:true})");
+            await Check("keyboard target "+state,"document.activeElement===q11('.connection-offline')");
+            await Capture("choice-"+state);
+            await Js("q11('.connection-details summary').click()");
+            await Check("provider disclosure "+state,"q11('.connection-details').open&&q11('.connection-details').innerText.includes('NOAA')&&q11('.connection-details').innerText.includes('90')&&boundary10()");
+            if(width==1280)await Capture("details-"+state);
+            if(width==320){
+                await Js("document.documentElement.style.fontSize='150%';q11('.connection-online').scrollIntoView({block:'center'})");
+                await Check("large text "+state,"boundary10()&&getComputedStyle(document.documentElement).fontSize==='24px'&&q11('.connection-online').getBoundingClientRect().top>=0");
+                await Capture("large-"+state);
+                await Js("document.documentElement.style.fontSize=''");
+            }
+            await Js("q11('.connection-details summary').click()");
+        }
+        await Visit("settings");
+        await Check("settings also require a decision","q11('#extra .connection-offline')&&q11('.pause-setting input')?.disabled&&q11('.pause-setting input').checked");
+        await Visit("home");
+        await Js("q11('.connection-offline').focus();window.detached10=q11('.connection-online')");
+        await ToggleSettingsKey();
+        await Check("space chooses offline","!q11('.connection-panel')&&pref11().connectionChosen&&pref11().networkPaused&&q11('#welcome .offline-map')&&document.activeElement===q11('#welcome .offline-map')");
+        await Js("detached10.click();window.dispatchEvent(new Event('online'));q11('#lang').click();window.old10=true");
+        await Check("detached online handler refused","pref11().networkPaused&&q11('#refresh').disabled");
+        v.CoreWebView2.Reload();
+        await Check("offline survives restart","!window.old10&&document.documentElement.lang==='en'&&document.querySelector('#welcome .offline-map')&&!document.querySelector('.connection-panel')&&document.querySelector('#refresh').disabled");
+        await ToolsR11();
+        await Capture("offline-after-reload");
+        await Js(@"window.old10=true
+            const old=pref11()
+            delete old.connectionChosen
+            old.networkPaused=false
+            old.imperial=false
+            old.ar=true
+            localStorage.setItem('wi:2:settings',JSON.stringify(old))");
+        v.CoreWebView2.Reload();
+        await Check("unconfirmed legacy online default asks again","!window.old10&&document.querySelector('.connection-online')&&document.querySelector('#refresh').disabled&&document.documentElement.lang==='ar'");
+        await ToolsR11();
+        await Js(@"window.quota10=Storage.prototype.setItem
+            Storage.prototype.setItem=function(k,v){if(k==='wi:2:settings')throw new DOMException('test','QuotaExceededError');return quota10.call(this,k,v)}
+            q11('.connection-online').click()");
+        await Check("failed opt in stays offline","q11('.connection-online')&&q11('#refresh').disabled&&!pref11().connectionChosen&&q11('#status').innerText.includes('تعذّر حفظ الاختيار')");
+        await Capture("write-failed");
+        window.ClientSize=new Size((int)(1280*dpi),(int)(950*dpi));
+        await Js("Storage.prototype.setItem=quota10;q11('#query').value='Unsent draft';q11('.connection-online').focus();window.detached10=q11('.connection-online')");
+        if(begin!=File.ReadAllText(trace))throw new InvalidDataException("Provider request before activation");
+        File.AppendAllText(log,"PASS zero requests through offline and failure paths\n");
+        await ToggleSettingsKey();
+        await Check("explicit online grants the original pair","pref11()?.connectionChosen&&!pref11().networkPaused&&!q11('.connection-panel')&&!q11('#query').value&&all11('.cell').length===24&&q11('#airPeek .airNumber')");
+        await Js("detached10.click()");
+        string connected=File.ReadAllText(trace);
+        if(File.ReadAllLines(trace).Length!=6||!connected.StartsWith(begin,StringComparison.Ordinal))throw new InvalidDataException();
+        await Capture("after-online");
+        await Visit("settings");
+        await Check("pause available after grant","!q11('.pause-setting input').disabled&&!q11('.pause-setting input').checked");
+        await Check("first grant recorded separately","localStorage.getItem('wi:2:online')==='1'");
+        await Js(@"window.realWrite10=Storage.prototype.setItem
+            Storage.prototype.setItem=function(k,v){if(k==='wi:2:settings')throw new DOMException('test','QuotaExceededError');return realWrite10.call(this,k,v)}
+            q11('.pause-setting input').click()");
+        await Check("quota cannot retain the access marker","!localStorage.getItem('wi:2:online')&&pref11().networkPaused===false&&q11('.pause-setting input').checked&&q11('#refresh').disabled");
+        await Js("q11('.pause-setting input').click()");
+        await Check("quota cannot silently resume","q11('.pause-setting input').checked&&!localStorage.getItem('wi:2:online')&&q11('#refresh').disabled");
+        await Js("Storage.prototype.setItem=realWrite10;window.stale10=q11('.pause-setting input');q11('#units').click()");
+        await Check("old switch has detached","!stale10.isConnected");
+        await Js("stale10.checked=false;stale10.dispatchEvent(new Event('change',{bubbles:true}));window.dispatchEvent(new Event('online'))");
+        await Check("stale switch never resumes","q11('.pause-setting input').checked&&!localStorage.getItem('wi:2:online')&&pref11().networkPaused&&q11('#refresh').disabled");
+        await Js("q11('#query').value='Offline draft';q11('.pause-setting input').click()");
+        await Check("resume clears a draft without sending it","!q11('#query').value&&!pref11().networkPaused&&localStorage.getItem('wi:2:online')==='1'&&!q11('.pause-setting input').checked");
+        await Js("window.old10=true;localStorage.removeItem('wi:2:online')");
+        await Visit("map");
+        await Js("q11('.atlas-mode').click()");
+        await Check("atlas refuses missing permission before storage event","q11('.atlas-check')?.disabled&&q11('.atlas-view .ex-map')?.width>0");
+        if(connected!=File.ReadAllText(trace))throw new InvalidDataException("Lost grant permitted a map check");
+        await Js("window.dispatchEvent(new StorageEvent('storage',{key:'wi:2:online',oldValue:'1',newValue:null}))");
+        await Check("active writer stops on lost grant","!window.old10&&document.querySelector('#welcome .connection-panel')&&document.querySelector('#refresh').disabled&&document.querySelector('#report').hidden===false");
+        await ToolsR11();
+        await Js("q11('.connection-online').click()");
+        await Check("regrants before cached reuse","localStorage.getItem('wi:2:online')==='1'&&!q11('#refresh').disabled");
+        await Visit("settings");
+        await Js(@"window.remove10=Storage.prototype.removeItem
+            window.erased10=0
+            Storage.prototype.removeItem=function(k){
+              if(k.startsWith('wi:2:')&&k!=='wi:2:online'&&k!=='wi:2:settings'&&++window.erased10===2)
+                throw new DOMException('test','SecurityError')
+              return remove10.call(this,k)
+            }
+            q11('#extra .remove').click();q11('#accept').click()");
+        await Check("partial reset prevents further writes and requests","!q11('#confirm').open&&erased10===2&&q11('#refresh').disabled&&q11('.pause-setting input')?.disabled&&!localStorage.getItem('wi:2:online')&&pref11().connectionChosen&&q11('#status').innerText.includes('لم يكتمل المسح')");
+        await Capture("reset-interrupted");
+        await Js("Storage.prototype.removeItem=remove10;window.state10=localStorage.getItem('wi:2:settings');q11('#units').click();window.dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'))");
+        await Check("pre-reset decision is not recreated","!localStorage.getItem('wi:2:online')&&localStorage.getItem('wi:2:settings')===state10&&q11('#refresh').disabled");
+        await Js("q11('#extra .remove').click()");
+        await Check("reset disclosure","q11('#confirm').open&&q11('#explain').innerText.includes('اختيار الاتصال')");
+        await Js("window.dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'));q11('#accept').click()");
+        await Check("full reset forgets the grant","!q11('#confirm').open&&pref11()===null&&q11('.connection-panel')&&q11('#refresh').disabled");
+        await Js("window.old10=true;window.dispatchEvent(new Event('online'))");
+        v.CoreWebView2.Reload();
+        await Check("reset has no implicit resumption","!window.old10&&document.querySelector('#welcome .connection-panel')&&document.querySelector('#report').hidden&&document.querySelector('#refresh').disabled");
+        await Capture("after-reset");
+        if(connected!=File.ReadAllText(trace))throw new InvalidDataException("Implicit resumption");
+        File.AppendAllText(log,"PASS request count remains two after reset\n");
+    }
     static async Task SettingsAudit(Form window,double dpi){
         var args=Environment.GetCommandLineArgs();
         var trace=Path.Combine(folder,"replay.txt");

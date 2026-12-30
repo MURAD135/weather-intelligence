@@ -32,7 +32,7 @@ sealed class OfflineReplay {
             return;
         }
         if(successive){
-            File.WriteAllText(log,"R11a9 OFFLINE / chronological R10a1 survey captures / no live evidence\nUTC start "+DateTime.UtcNow.ToString("o")+
+            File.WriteAllText(log,"R11a10 OFFLINE / chronological R10a1 survey captures / no live evidence\nUTC start "+DateTime.UtcNow.ToString("o")+
               "\nDocument clock "+DemoTime+" + elapsed performance ms\nSHA256 "+SequenceSeal+"\n");
             var pack=Path.Combine(Directory.GetCurrentDirectory(),"sequence.pack");
             if((File.GetAttributes(pack)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
@@ -83,6 +83,34 @@ sealed class OfflineReplay {
             try{return await next(...args)}finally{unit.finish=now()}
           }
         })()");
+    }
+    // Existing offline QA cases exercise a connected user after a deliberate press.
+    // No normal launch or live request path calls this helper.
+    internal async Task ChooseInReplay(CoreWebView2 web) {
+        if(gridTest || Disconnected)return;
+        string[] args=Environment.GetCommandLineArgs();
+        string marker=Path.Combine(Path.GetDirectoryName(log),"binding.txt");
+        if(args.Length!=3||args[2]!="--offline-corpus"||args[1]=="--choice"||
+            !File.ReadAllText(marker).Contains("EMPTY STORAGE"))throw new InvalidDataException();
+        for(int i=0;i<300;i++){
+            if(web.Source=="https://weather.example/index.html" &&
+               await web.ExecuteScriptAsync("!!document.querySelector('#welcome .connection-online')")=="true"){
+                if(File.ReadAllLines(log).Length!=4)throw new InvalidDataException("Request before choice");
+                var code=@"(()=>{
+                  const b=document.querySelector('#welcome .connection-online')
+                  if(!b||b.disabled||!b.getClientRects().length)return false
+                  b.click()
+                  const saved=JSON.parse(localStorage.getItem('wi:2:settings'))
+                  return saved?.connectionChosen===true&&saved.networkPaused===false&&localStorage.getItem('wi:2:online')==='1'&&!b.isConnected
+                })()";
+                if(await web.ExecuteScriptAsync(code)!="true")throw new InvalidDataException("No connected QA choice");
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(log),"choice.txt"),
+                  "OFFLINE QA ONLY\nZERO REQUESTS BEFORE SIMULATED PRESS\nONLINE CHOICE IN REPLAY\n");
+                return;
+            }
+            await Task.Delay(35);
+        }
+        throw new InvalidDataException("Missing offline QA choice");
     }
     internal async Task Finish(CoreWebView2 web){
         if(!successive)return;

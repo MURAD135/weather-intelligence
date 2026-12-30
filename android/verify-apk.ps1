@@ -20,7 +20,7 @@ if ($ExpectedCertificate -and !($signature -match "^Signer #1 certificate SHA-25
 if ($LASTEXITCODE -ne 0) { throw 'APK alignment failure' }
 $details = & "$tools/aapt.exe" dump badging $file
 if ($LASTEXITCODE -ne 0 -or
-    !($details -match "^package: name='local\.weather\.intelligence' versionCode='15' versionName='0\.4\.0-alpha\.1'") -or
+    !($details -match "^package: name='local\.weather\.intelligence' versionCode='16' versionName='0\.4\.0-alpha\.1'") -or
     $details -notcontains "sdkVersion:'26'" -or $details -notcontains "targetSdkVersion:'36'" -or
     !($details -match "^package: .*platformBuildVersionCode='36' compileSdkVersion='36'") -or
     !($details -match "^launchable-activity: name='local\.weather\.intelligence\.MainActivity'")) {
@@ -40,7 +40,7 @@ if ($LASTEXITCODE -ne 0 -or @($tree -match 'E: activity ').Count -ne 1 -or
     !($tree -match 'android:allowBackup\(.*\)=\(type 0x12\)0x0$') -or
     !($tree -match 'android:usesCleartextTraffic\(.*\)=\(type 0x12\)0x0$') -or
     !($tree -match 'android:name.*"local\.weather\.intelligence\.BUILD_REVISION"') -or
-    !($tree -match 'android:value.*"R11a9"') -or
+    !($tree -match 'android:value.*"R11a10"') -or
     !($tree -match 'android:dataExtractionRules\(.*\)=@0x[0-9a-f]+$')) {
     throw 'Unexpected packaged components, backup or cleartext policy'
 }

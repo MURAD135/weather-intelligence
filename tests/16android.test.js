@@ -82,7 +82,7 @@ test('R11 Android 16 source contract retains API26, one public activity and a si
   assert.match(gradle,/compileSdk 36\b/)
   assert.match(gradle,/targetSdk 36\b/)
   assert.match(gradle,/minSdk 26\b/)
-  assert.match(gradle,/versionCode 15\b/)
+  assert.match(gradle,/versionCode 16\b/)
   assert.match(read('android/preflight.ps1'),/platforms\/android-36\/android.jar/)
   assert.match(read('android/verify-apk.ps1'),/targetSdkVersion:'36'/)
   assert.equal(manifest.match(/<activity /g).length,1)
@@ -106,9 +106,9 @@ test('R11 missing WebView recovery follows a real initialization failure and doe
 test('R11a2 requires one QA signer, a bound revision and both native recovery messages in the compiled APK',()=>{
   const apk=read('android/verify-apk.ps1'), compiled=read('android/verify-resources.ps1')
   assert.ok(apk.includes('Expected exactly one QA signer'))
-  assert.ok(apk.includes("versionCode='15'"))
+  assert.ok(apk.includes("versionCode='16'"))
   assert.ok(apk.includes('$count -ne 69 -or $count -ne $source.Count'))
-  assert.ok(compiled.includes("meta='BUILD_REVISION'; value='R11a9'"))
+  assert.ok(compiled.includes("meta='BUILD_REVISION'; value='R11a10'"))
   assert.ok(compiled.includes("meta='DEVELOPER_PROFILE'; value='https://github.com/MURAD135'"))
   assert.ok(compiled.includes('Incorrect metadata binding'))
   for(const locale of ['values','values-ar']){
@@ -142,7 +142,7 @@ test('R11a4 WebView lock dispatch never promotes a rejected, unavailable or comp
         },
         report(writable,locked,cache,s){entries++;observed={writable,locked,cache,s}}
       }
-      if(storage==='available')context.localStorage={getItem:()=>JSON.stringify({interval:30,networkPaused:false})}
+      if(storage==='available')context.localStorage={getItem:key=>key==='wi:2:online'?'1':JSON.stringify({interval:30,networkPaused:false,connectionChosen:true})}
       if(storage==='denied')Object.defineProperty(context,'localStorage',{get(){throw Error('storage unavailable')}})
       if(mode!=='none')context.navigator.locks={request:async(name,options,callback)=>{
         lockRequest={name,ifAvailable:options.ifAvailable}
@@ -348,4 +348,17 @@ test('A8 Android Back gives trip and hour overlays priority over visible map set
     assert.equal(runInNewContext(back,{document}),true)
     assert.deepEqual(events,['close','focus'])
   }
+})
+
+test('QA provider count covers accepted upstream dispatch only and exports a single aggregate',()=>{
+  const probe=section('@Override public void dump','private void attachTicks')
+  const gradle=read('android/app/build.gradle')
+  assert.match(gradle,/defaultConfig\s*\{[^}]*'FEEDBACK_PROBE', 'false'/)
+  assert.match(gradle,/qa\s*\{[^}]*'FEEDBACK_PROBE', 'true'/)
+  assert.equal((gradle.match(/'FEEDBACK_PROBE', 'true'/g)??[]).length,1)
+  assert.match(probe,/if \(BuildConfig\.FEEDBACK_PROBE && args != null\s*&& args\.length == 1 && "weather-network"\.equals\(args\[0\]\)\) \{\s*writer\.println\("weather-network attempts=" \+ qaProviderAttempts\.get\(\)\);\s*return;\s*\}/)
+  assert.match(host,/AtomicInteger qaProviderAttempts = BuildConfig\.FEEDBACK_PROBE \? new AtomicInteger\(\) : null;/)
+  assert.match(host,/if \(endpoint\(uri\)\) \{\s*if \(BuildConfig\.FEEDBACK_PROBE\) qaProviderAttempts\.incrementAndGet\(\);\s*return null;/)
+  assert.match(host,/if \(BuildConfig\.FEEDBACK_PROBE\) qaProviderAttempts\.incrementAndGet\(\);\s*byte\[\] data = Nomads\.fetch\(path\);/)
+  assert.equal((host.match(/qaProviderAttempts\b/g)??[]).length,4)
 })

@@ -60,7 +60,10 @@ export function preferences(raw) {
     if(rules.length===24)break
   }
   const favorites=cities(s.favorites)
-  return {city:safeCity(s.city)||baghdad,ar:s.ar!==false,imperial:s.imperial===true,
+  // Old profiles may record a pause but cannot establish affirmative consent.
+  const connectionChosen=(s.connectionChosen===true&&typeof s.networkPaused==='boolean')||
+    (!Object.hasOwn(s,'connectionChosen')&&s.networkPaused===true)
+  return {connectionChosen,city:safeCity(s.city)||baghdad,ar:s.ar!==false,imperial:s.imperial===true,
     theme:['light','dark'].includes(s.theme)?s.theme:'system',
     haptics:s.haptics!==false,privacySearch:s.privacySearch===true,rememberRecent:s.rememberRecent===true,
     reduced:s.reduced===true,compact:s.compact===true,advanced:s.advanced===true,
@@ -105,16 +108,23 @@ export function parseCoords(input) {
 export function workspace(store,writable=true,competing=false) {
   const prefix='wi:2:', base=storage(store,prefix)
   const reader=!writable&&competing
-  let blocked=false,retired=false
+  let blocked=false,retired=false,resetFailed=false,active=false,temporary=false
+  const affirmative=value=>value?.connectionChosen===true&&value.networkPaused===false
+  function recorded(){
+    try{return store.getItem(prefix+'online')==='1'&&affirmative(base.read('settings'))}
+    catch{return false}
+  }
   // Session edits mutate the label dictionary before persistence. Keep an
   // independent copy of the last settings that actually reached this store.
   let saved={nicknames:{}}
   function remember(settings){saved={nicknames:{...settings?.nicknames}}}
   function loadSettings(){
+    active=temporary=false
+    if(resetFailed)return preferences({connectionChosen:false,networkPaused:true,privacySearch:true})
     const {status,value}=base.inspect('settings')
     const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
     const readable=status==='missing'||status==='stored'&&object(value)
-      &&['networkPaused','privacySearch','rememberRecent'].every(k=>!(k in value)||typeof value[k]==='boolean')
+      &&['networkPaused','connectionChosen','privacySearch','rememberRecent'].every(k=>!(k in value)||typeof value[k]==='boolean')
       &&(!('favorites' in value)||Array.isArray(value.favorites))
       &&(!('nicknames' in value)||object(value.nicknames))
     // A partially damaged favorite can silently turn its old label into a remote query.
@@ -122,6 +132,9 @@ export function workspace(store,writable=true,competing=false) {
     const settings=readable?preferences(value):null
     blocked=!readable||Object.keys(value?.nicknames??{}).some(k=>!Object.hasOwn(settings.nicknames,k))
     if(blocked)return preferences({networkPaused:true,privacySearch:true})
+    active=writable&&!reader&&affirmative(settings)&&recorded()
+    if(!settings.networkPaused&&!active)settings.connectionChosen=false
+    if(!active)settings.networkPaused=true
     remember(settings)
     if(reader){
       settings.networkPaused=true
@@ -133,12 +146,37 @@ export function workspace(store,writable=true,competing=false) {
     const list=[]
     if (store) for (let i=0;i<store.length;i++) {
       const key=store.key(i)
-      if(key?.startsWith(prefix) && (all || key!==prefix+'settings'))list.push(key.slice(prefix.length))
+      if(key?.startsWith(prefix) && (all || key!==prefix+'settings'&&key!==prefix+'online'))list.push(key.slice(prefix.length))
     }
     return list
   }
   const cache={
     reader,loadSettings,
+    // A second, non-identifying marker lets a pause revoke online access even
+    // when a full storage area prevents saving the rest of the preferences.
+    permitsRequests(){
+      if(retired||reader||resetFailed)return false
+      if(blocked)return temporary
+      return active&&recorded()
+    },
+    grantOnline(){
+      if(retired||reader||resetFailed)return false
+      if(blocked){temporary=true;return true}
+      if(!writable||!store||!affirmative(base.read('settings')))return false
+      active=base.write('online',1)&&recorded()
+      return active
+    },
+    revokeOnline(){
+      active=temporary=false
+      if(!writable||!store||retired||reader)return false
+      try{store.removeItem(prefix+'online');return true}
+      catch{return base.write('online',0)}
+    },
+    holdAfterReset(){
+      active=temporary=false
+      blocked=resetFailed=true
+    },
+    get resetFailed(){return resetFailed},
     protectsName:query=>localTerm(saved,query),
     // The former grantee must never write into a successor's storage.
     retire(){retired=true;writable=false},
@@ -147,9 +185,10 @@ export function workspace(store,writable=true,competing=false) {
     key:(id,p)=>id+':'+identity(p),
     read:base.read,
     write(k,v) {
-      if (!writable || !store) return false
+      if (!writable || !store || resetFailed || k==='online') return false
       try {
         if(k==='settings'){
+          if(active&&!recorded())return false
           if(blocked||!base.write(k,v))return false
           remember(v)
           return true
@@ -170,10 +209,19 @@ export function workspace(store,writable=true,competing=false) {
     clear(all=false) {
       if (!writable || !store) return false
       try {
-        for(const k of keys(all))store.removeItem(prefix+k)
-        if(all){blocked=false;remember(null)}
+        if(all&&!cache.revokeOnline())throw Error('revocation')
+        const list=keys(all)
+        for(const k of list)if(k!=='settings')store.removeItem(prefix+k)
+        if(all){
+          if(list.includes('settings'))store.removeItem(prefix+'settings')
+          blocked=resetFailed=false
+          remember(null)
+        }
         return true
-      } catch {return false}
+      } catch {
+        if(all)cache.holdAfterReset()
+        return false
+      }
     },
     bytes(){if(!store)return null;try{return keys().reduce((n,k)=>n+store.getItem(prefix+k).length*2,0)}catch{return null}},
     snapshot(provider,p,now=Date.now()) {
