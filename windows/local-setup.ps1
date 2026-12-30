@@ -9,9 +9,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$stem = 'WeatherIntelligence-0.4.0-alpha.1-r11a10'
-$revision = 'R11a10'
-$version = '0.4.0.18'
+$stem = 'WeatherIntelligence-0.4.0-alpha.1-r11a11'
+$revision = 'R11a11'
+$version = '0.4.0.19'
 $exeName = 'WeatherIntelligence.exe'
 $sourceWeb = Join-Path (Split-Path $PSScriptRoot) 'web'
 

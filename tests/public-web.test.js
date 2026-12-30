@@ -94,10 +94,32 @@ test('Privacy policy separates the static atlas, native providers and profile-sc
     const block=notice.split('id="native-'+lang+'"')[1].split('</section>')[0]
     assert(block.includes('href="https://github.com/MURAD135/weather-intelligence/blob/main/PRIVACY.md" rel="noreferrer"'))
     assert(native.includes('https://murad135.github.io/weather-intelligence/privacy.html'))
-    for(const marker of [...phrases,'R11a10','R11a9','Open-Meteo','NOAA']){
+    for(const marker of [...phrases,'R11a11','R11a10','R11a9','Open-Meteo','NOAA']){
       assert(block.includes(marker),lang+' display '+marker)
       assert(native.includes(marker),'notice '+marker)
     }
   }
-  for(const marker of ['R11a10','0.4.0.18','Android version code 16','DATA_ACCURACY_GATE','PRIVACY.md','SECURITY.md'])assert(status.includes(marker))
+  for(const marker of ['R11a11','0.4.0.19','Android version code 17','DATA_ACCURACY_GATE','PRIVACY.md','SECURITY.md'])assert(status.includes(marker))
+})
+
+test('The two native search disclosures state the label, default, limits and save failure',async()=>{
+  const notice=await readFile(new URL('privacy.html',dir),'utf8')
+  const native=await readFile(new URL('../PRIVACY.md',dir),'utf8')
+  const status=await readFile(new URL('../README.md',dir),'utf8')
+  const ui=await readFile(new URL('../web/ui.js',dir),'utf8')
+  for(const [lang,label,details] of [
+    ['ar','إبقاء البحث بأسماء المدن على الجهاز',['معطّل افتراضيًا','المواقع المحفوظة','إحداثيات','الرحلة','تعذّر الحفظ']],
+    ['en','Keep city name searches on this device',['off by default','saved places','coordinates','route','saving fails']]
+  ]){
+    const block=notice.split('id="native-'+lang+'"')[1].split('</section>')[0]
+    for(const marker of [label,...details]){
+      assert(block.includes(marker),lang+' policy '+marker)
+      assert(native.includes(marker),'source policy '+marker)
+    }
+    assert(ui.includes(label))
+    assert(status.includes(label))
+  }
+  const security=await readFile(new URL('../SECURITY.md',dir),'utf8')
+  for(const marker of ['13','GET','200','UTF-8','512 KiB','diagnostic'])assert(security.includes(marker))
+  assert(status.includes('PowerShell 7'))
 })

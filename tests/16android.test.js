@@ -82,7 +82,7 @@ test('R11 Android 16 source contract retains API26, one public activity and a si
   assert.match(gradle,/compileSdk 36\b/)
   assert.match(gradle,/targetSdk 36\b/)
   assert.match(gradle,/minSdk 26\b/)
-  assert.match(gradle,/versionCode 16\b/)
+  assert.match(gradle,/versionCode 17\b/)
   assert.match(read('android/preflight.ps1'),/platforms\/android-36\/android.jar/)
   assert.match(read('android/verify-apk.ps1'),/targetSdkVersion:'36'/)
   assert.equal(manifest.match(/<activity /g).length,1)
@@ -106,9 +106,9 @@ test('R11 missing WebView recovery follows a real initialization failure and doe
 test('R11a2 requires one QA signer, a bound revision and both native recovery messages in the compiled APK',()=>{
   const apk=read('android/verify-apk.ps1'), compiled=read('android/verify-resources.ps1')
   assert.ok(apk.includes('Expected exactly one QA signer'))
-  assert.ok(apk.includes("versionCode='16'"))
+  assert.ok(apk.includes("versionCode='17'"))
   assert.ok(apk.includes('$count -ne 69 -or $count -ne $source.Count'))
-  assert.ok(compiled.includes("meta='BUILD_REVISION'; value='R11a10'"))
+  assert.ok(compiled.includes("meta='BUILD_REVISION'; value='R11a11'"))
   assert.ok(compiled.includes("meta='DEVELOPER_PROFILE'; value='https://github.com/MURAD135'"))
   assert.ok(compiled.includes('Incorrect metadata binding'))
   for(const locale of ['values','values-ar']){

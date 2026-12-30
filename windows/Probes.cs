@@ -40,28 +40,24 @@ static partial class Probes {
     static string Quote(string s){
         return "\""+s.Replace("\\","\\\\").Replace("\"","\\\"").Replace("\r","\\r").Replace("\n","\\n")+"\"";
     }
-    public static void Observe(CoreWebView2 web,string destination,bool pairs){
-        // Opt-in diagnostics only, before the first request in a clean public Baghdad fixture.
+    public static void Observe(CoreWebView2 web,string destination,string mode){
         var rows=new System.Collections.Generic.List<string>();
-        int index=0;
+        var gate=new DiagnosticCapture(mode);
         web.WebResourceResponseReceived+=async(sender,e)=>{
             try{
-                Uri u=new Uri(e.Request.Uri);
-                if(u.Scheme!="https" || !u.IsDefaultPort || u.UserInfo!="" ||
-                   !(u.Host=="api.open-meteo.com" && u.AbsolutePath=="/v1/forecast" ||
-                     u.Host=="air-quality-api.open-meteo.com" && u.AbsolutePath=="/v1/air-quality"))return;
-                if(rows.Count>=(pairs?4:2) || e.Response.StatusCode!=200 || (pairs ? u.AbsoluteUri!="https://api.open-meteo.com/v1/forecast?latitude=33.34058&longitude=44.40088&timezone=GMT&timeformat=unixtime&forecast_hours=49&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&models=gfs_global%2Cicon_global%2Cecmwf_ifs025%2Cecmwf_aifs025_single&hourly=temperature_2m%2Cwind_speed_10m%2Cprecipitation%2Cprecipitation_probability%2Crelative_humidity_2m%2Cpressure_msl" : u.AbsoluteUri!="https://air-quality-api.open-meteo.com/v1/air-quality?latitude=33.34058&longitude=44.40088&domains=cams_global&timezone=GMT&timeformat=unixtime&current=us_aqi%2Cpm2_5%2Cpm10%2Cdust%2Cozone%2Ccarbon_monoxide%2Cnitrogen_dioxide%2Csulphur_dioxide&hourly=us_aqi%2Cpm2_5%2Cpm10%2Cdust%2Cozone%2Ccarbon_monoxide%2Cnitrogen_dioxide%2Csulphur_dioxide&forecast_hours=73" &&
-                    u.AbsoluteUri!="https://api.open-meteo.com/v1/forecast?latitude=33.34058&longitude=44.40088&timeformat=unixtime&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&timezone=Asia%2FBaghdad&forecast_days=14&current=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cwind_speed_10m%2Cwind_direction_10m%2Cweather_code%2Cis_day%2Cwind_gusts_10m%2Csurface_pressure%2Cpressure_msl%2Cdew_point_2m%2Cvisibility%2Ccloud_cover%2Cprecipitation%2Crain%2Csnowfall%2Cuv_index&daily=temperature_2m_max%2Ctemperature_2m_min%2Cweather_code%2Csunrise%2Csunset%2Cdaylight_duration%2Csunshine_duration%2Crain_sum%2Cprecipitation_sum%2Csnowfall_sum%2Cprecipitation_probability_max%2Cuv_index_max%2Cwind_gusts_10m_max&forecast_hours=73&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cwind_speed_10m%2Cwind_direction_10m%2Cweather_code%2Cis_day%2Cwind_gusts_10m%2Csurface_pressure%2Cpressure_msl%2Cdew_point_2m%2Cvisibility%2Ccloud_cover%2Cprecipitation%2Crain%2Csnowfall%2Cuv_index%2Cprecipitation_probability"))return;
-                var at=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                var address=e.Request.Uri;
                 var status=e.Response.StatusCode;
+                int id=gate.Reserve(e.Request.Method,address,status);
+                if(id==0)return;
+                var at=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 using(var stream=await e.Response.GetContentAsync()){
                     if(stream==null)return;
                     var bytes=new byte[524289];int n=0,k;var chunk=new byte[65536];
                     while(n<bytes.Length && (k=stream.Read(chunk,0,Math.Min(chunk.Length,bytes.Length-n)))>0){Buffer.BlockCopy(chunk,0,bytes,n,k);n+=k;}
                     if(n==bytes.Length||n<2||bytes[0]!='{')return;
-                    var file="raw-"+(++index)+".json";
-                    using(var f=File.Create(Path.Combine(destination,file)))f.Write(bytes,0,n);
-                    rows.Add("{\"url\":"+Quote(u.AbsoluteUri)+",\"at\":"+at+",\"status\":"+status+",\"file\":"+Quote(file)+"}");
+                    var file="raw-"+id+".json";
+                    using(var f=new FileStream(Path.Combine(destination,file),FileMode.CreateNew))f.Write(bytes,0,n);
+                    rows.Add("{\"url\":"+Quote(address)+",\"at\":"+at+",\"status\":"+status+",\"file\":"+Quote(file)+"}");
                     File.WriteAllText(Path.Combine(destination,"index.json"),"["+String.Join(",",rows)+"]");
                 }
             }catch(Exception err){File.AppendAllText(Path.Combine(destination,"observer-error.txt"),err.GetType().Name+"\n");}
@@ -293,6 +289,7 @@ static partial class Probes {
         await Check("Arabic visible 1280","document.documentElement.lang==='ar' && document.dir==='rtl' && document.visibilityState==='visible' && innerWidth===1280&&innerHeight===950");
         await Read("identity","[location.href,innerWidth,innerHeight,devicePixelRatio,document.dir,document.documentElement.lang,document.visibilityState]");
         if(mode=="--choice")await ConnectionAudit(window,dpi);
+        else if(mode=="--names")await NamesAudit(window,dpi);
         else if(mode=="--resume")await ResumeChecks(window,dpi);
         else if(mode=="--displays")await DisplayChecks(window,dpi);
         else if(mode=="--settings")await SettingsAudit(window,dpi);

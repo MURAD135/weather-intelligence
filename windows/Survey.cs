@@ -5,21 +5,70 @@ using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
+// Only the complete, canonical URI of a reviewed public QA request can be retained.
+// The regression suite regenerates these pins from the production request builders.
+// Unrecognized inputs and exhausted reservations never reach the response stream.
+internal sealed class DiagnosticCapture {
+    const string Baghdad="702974dd284a222781e03ff33be1df8cabb5ab4f4a10eb54feb5decbce02f343";
+    const string BaghdadAir="634839c5ae5c1e1195692e2dcbd85c5e83552bd1dfbf506b1060f256ebed47f5";
+    const string London="6c355318f1ec49991fe4c14e49c7c71c8ca724ff59986a5f1d4dbe5da03d0833";
+    const string LondonAir="21086d9111b11688d77cccf7ef41492a6c504dc6e13e6cd98855910a926c8b97";
+    const string North="27fc94de476d5a94537e123a3b02d4aa916aed00621e6ad6646eff1a3522063b";
+    const string NorthAir="8b22bc174bf4183ac118a9946c4a6e72fbf7c916817704af3d26d22e8b725eab";
+    const string South="94b604dc3b1abf27202d52864ecdd2d46899ac67d45fa661934908a5dc2762c7";
+    const string SouthAir="a3cd25df7fd41e4ad0a6c146854668768e2f07988e0f5761b7e58000fa497477";
+    const string Vertical="b62ce9df7a3abbbc3f3365277caca9c2caf2b429370df5b5354caf2ba979f6af";
+    const string Ensemble="a81f0cebf44a207a0203c02dc5293b6a0c5f9b13433fcf1e455e13c4f48b61a2";
+    const string Marine="32c54634be6628062b9beb43e64836f524539b5fc800091a08e9c3d4f9e0354e";
+    const string Models="e2bb6d6c7521cfa79cc712b1a6a18cc15b6f2bcd4fadce498d4aa4dacfd92aab";
+    const string Route="bc646c460fc1ee6247007fad5af5f3aa06dc519c1d31901acce4f00372430697";
+    readonly System.Collections.Generic.Dictionary<string,int> remaining =
+        new System.Collections.Generic.Dictionary<string,int>(StringComparer.Ordinal);
+    int sequence;
+    internal DiagnosticCapture(string mode) {
+        switch(mode){
+            case "--pairs": remaining.Add(Models,4); return;
+            case "--survey":
+                remaining.Add(Vertical,4); remaining.Add(Ensemble,4);
+                remaining.Add(Marine,4); remaining.Add(Models,8); remaining.Add(Route,4);
+                goto case "--features";
+            case "--features":
+                remaining.Add(London,1); remaining.Add(LondonAir,1);
+                break;
+            case "--polar":
+                remaining.Add(North,1); remaining.Add(NorthAir,1);
+                remaining.Add(South,1); remaining.Add(SouthAir,1);
+                break;
+            case "--controls": case "--oracle": break;
+            default: return;
+        }
+        remaining.Add(Baghdad,1); remaining.Add(BaghdadAir,1);
+    }
+    internal int Reserve(string method,string address,int status) {
+        if(method!="GET"||status!=200||String.IsNullOrEmpty(address)||address.Length>1152||
+           !address.StartsWith("https://",StringComparison.Ordinal))return 0;
+        foreach(char ch in address)if(ch<33||ch>126)return 0;
+        string key;
+        using(var digest=System.Security.Cryptography.SHA256.Create())
+            key=BitConverter.ToString(digest.ComputeHash(System.Text.Encoding.ASCII.GetBytes(address))).Replace("-","").ToLowerInvariant();
+        lock(remaining){
+            int limit;
+            if(!remaining.TryGetValue(key,out limit)||limit<=0)return 0;
+            remaining[key]=limit-1;
+            return ++sequence;
+        }
+    }
+}
+
 static partial class Probes {
     // Only used in an empty diagnostic profile with public locations. No headers or cookies.
-    public static void Listen(CoreWebView2 web,string destination){
-        int count=0;
+    public static void Listen(CoreWebView2 web,string destination,string mode){
+        var gate=new DiagnosticCapture(mode);
         web.WebResourceResponseReceived+=async(s,e)=>{
           try {
-            var url=new Uri(e.Request.Uri);
-            if(url.Scheme!="https"||url.UserInfo!=""||!url.IsDefaultPort||e.Response.StatusCode!=200||
-               !((url.Host=="api.open-meteo.com"&&url.AbsolutePath=="/v1/forecast")||
-                 (url.Host=="air-quality-api.open-meteo.com"&&url.AbsolutePath=="/v1/air-quality")||
-                 (url.Host=="ensemble-api.open-meteo.com"&&url.AbsolutePath=="/v1/ensemble")||
-                 (url.Host=="marine-api.open-meteo.com"&&url.AbsolutePath=="/v1/marine")))return;
-            var query=Uri.UnescapeDataString(url.Query);
-            if(!System.Text.RegularExpressions.Regex.IsMatch(query,@"^\?latitude=(33\.34058&longitude=44\.40088|-78&longitude=15\.6469|78\.2232&longitude=15\.6469|51\.5074&longitude=-0\.1278|28&longitude=50|33\.32,32\.51,31\.05,30\.51&longitude=44\.37,45\.82,46\.26,47\.81)&")||count>=40)return;
-            var id=++count;
+            var address=e.Request.Uri;
+            int id=gate.Reserve(e.Request.Method,address,e.Response.StatusCode);
+            if(id==0)return;
             long received=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             using(var stream=await e.Response.GetContentAsync()){
                 if(stream==null)return;
@@ -33,7 +82,7 @@ static partial class Probes {
                 if(n<2||n==b.Length||(b[0]!='{'&&b[0]!='['))return;
                 string f="public-"+id+".json";
                 using(var a=new FileStream(Path.Combine(destination,f),FileMode.CreateNew))a.Write(b,0,n);
-                File.AppendAllText(Path.Combine(destination,"sources.jsonl"),"{\"url\":"+Quote(url.AbsoluteUri)+",\"at\":"+received+",\"file\":"+Quote(f)+"}\n");
+                File.AppendAllText(Path.Combine(destination,"sources.jsonl"),"{\"url\":"+Quote(address)+",\"at\":"+received+",\"file\":"+Quote(f)+"}\n");
             }
           } catch(Exception err){File.AppendAllText(Path.Combine(destination,"error.txt"),err.GetType().Name+"\n");}
         };
@@ -111,7 +160,7 @@ static partial class Probes {
                   return d.open&&document.activeElement.id==='identity-close'&&d.scrollWidth<=d.clientWidth+1&&
                     d.querySelector('.mk-other').getBoundingClientRect().bottom<innerHeight&&d.querySelectorAll('.mk-mark svg').length===1&&
                     !document.querySelector('.mk-option')&&d.contains(document.querySelector('.mk-mark'))&&
-                    ['مراد عدنان خيون','Murad Adnan Khayoon','Mesopotamia Systems','MURAD135','R11a10','© 2026 Murad Adnan Khayoon',
+                    ['مراد عدنان خيون','Murad Adnan Khayoon','Mesopotamia Systems','MURAD135','R11a11','© 2026 Murad Adnan Khayoon',
                      document.dir==='rtl'?'المؤسس والمطوّر':'Founder & Developer'].every(v=>text.includes(v))&&
                      d.querySelector('a').href==='https://github.com/MURAD135'})()");
                 if(capture)await Capture("profile-"+id);

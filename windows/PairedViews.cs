@@ -153,6 +153,109 @@ static partial class Probes {
         if(connected!=File.ReadAllText(trace))throw new InvalidDataException("Implicit resumption");
         File.AppendAllText(log,"PASS request count remains two after reset\n");
     }
+    // Only the same immutable offline fixture as --choice. No live geocoding or real user profile.
+    static async Task NamesAudit(Form window,double dpi){
+        var args=Environment.GetCommandLineArgs();
+        var trace=Path.Combine(folder,"replay.txt");
+        var before=File.ReadAllText(trace);
+        if(args.Length!=3||args[1]!="--names"||args[2]!="--offline-corpus"||
+           !File.ReadAllText(Path.Combine(folder,"binding.txt")).Contains("EMPTY STORAGE")||
+           !before.Contains("SHA256 e7500d4bac1805293e4ff6bb4e3d7070aa6745519850e1061a3f2940132e1fd2")||
+           File.ReadAllLines(trace).Length!=6)throw new InvalidDataException();
+        await ToolsR11();
+        await Js("q11('#star').click()");
+        await Visit("settings");
+        await Check("independent name option","pref11().favorites.length===1&&!pref11().localNamesOnly&&!pref11().networkPaused&&!q11('.local-names-setting input').disabled");
+        await Js(@"window.nameBox=()=>q11('.local-names-setting input')
+            window.sendName=name=>{q11('#query').value=name;q11('#search').requestSubmit()}
+            q11('#query').value='Tokyo'
+            window.oldName=nameBox()
+            nameBox().scrollIntoView({block:'center'});nameBox().focus({preventScroll:true})");
+        await ToggleSettingsKey();
+        await Check("space protects names without changing weather","pref11().localNamesOnly&&!pref11().networkPaused&&!q11('#refresh').disabled&&nameBox().checked&&!q11('#query').value&&document.activeElement===nameBox()");
+        await Js("oldName.click();sendName('البصرة')");
+        await Check("stale switch and remote name suppressed","pref11().localNamesOnly&&q11('#results').hidden&&q11('#status').innerText.includes('بحث الأسماء محلي')");
+        await Js("sendName('بغداد')");
+        await Check("local saved result","!q11('#results').hidden&&q11('.local-place').innerText.includes('بغداد')");
+        await Js("q11('#query').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));q11('#query').value=''");
+        foreach(var variant in new[]{"ar-dark-390","ar-light-1280","en-light-320","en-dark-800"}){
+            var fields=variant.Split('-');
+            int width=Int32.Parse(fields[2]);
+            window.ClientSize=new Size((int)(width*dpi),(int)((width<500?844:950)*dpi));
+            await Js("if(document.documentElement.lang!=='"+fields[0]+"')q11('#lang').click();set11('#theme','"+fields[1]+"')");
+            await Check("name layout "+variant,"innerWidth==="+width+"&&document.documentElement.lang==='"+fields[0]+"'&&document.documentElement.dataset.theme==='"+fields[1]+"'&&nameBox()?.checked&&fit11()");
+            await Js("nameBox().scrollIntoView({block:'center',behavior:'instant'});nameBox().focus({preventScroll:true})");
+            await Task.Delay(180);
+            await Check("name description "+variant,@"(()=>{
+                const n=nameBox(),l=n.closest('label'),r=l.getBoundingClientRect()
+                const d=q11('#local-names-note'),foot=innerWidth<=900?q11('aside').getBoundingClientRect().top:innerHeight
+                return document.activeElement===n&&n.labels.length===1&&l.control===n&&n.getAttribute('role')==='switch'&&
+                 l.innerText.includes(document.dir==='rtl'?'إبقاء البحث بأسماء المدن على الجهاز':'Keep city name searches on this device')&&
+                 n.getAttribute('aria-describedby')===d.id&&d.textContent.includes(document.dir==='rtl'?'إحداثيات':'coordinates')&&
+                 r.height>=48&&r.top>=0&&r.bottom<foot&&r.left>=-1&&r.right<=innerWidth+1&&!pref11().rememberRecent
+            })()");
+            await Capture("names-"+variant);
+        }
+        await Js("window.leavingNames=true");
+        v.CoreWebView2.Reload();
+        await Check("name block survives reload","!window.leavingNames&&document.dir==='ltr'&&document.querySelectorAll('.cell').length===24&&!document.querySelector('#refresh').disabled");
+        await ToolsR11();
+        await Visit("settings");
+        await Js(@"window.nameBox=()=>q11('.local-names-setting input')
+            window.sendName=name=>{q11('#query').value=name;q11('#search').requestSubmit()}
+            sendName('Tokyo')");
+        await Check("blocked after reload","nameBox().checked&&pref11().localNamesOnly&&q11('#results').hidden&&q11('#status').innerText.includes('Name search is local')");
+        await Js(@"window.persistNames=Storage.prototype.setItem
+            Storage.prototype.setItem=function(k,v){if(k==='wi:2:settings')throw new DOMException('test','QuotaExceededError');return persistNames.call(this,k,v)}
+            nameBox().click()");
+        await Check("quota cannot relax protection","pref11().localNamesOnly&&nameBox().checked&&q11('#status').innerText.includes('stays local')");
+        await Js("Storage.prototype.setItem=persistNames;q11('.pause-setting input').click()");
+        await Check("paused explanation matches policy","pref11().networkPaused&&nameBox().checked&&q11('#extra').innerText.includes('name searches stay local')");
+        await Capture("paused-local");
+        await Js("q11('.pause-setting input').click();sendName('Tokyo')");
+        await Check("weather resumes but names stay protected","!pref11().networkPaused&&nameBox().checked&&q11('#results').hidden&&q11('#status').innerText.includes('Name search is local')");
+        await Js("nameBox().click()");
+        await Check("release never submits a saved draft","!pref11().localNamesOnly&&!nameBox().checked&&!q11('#query').value&&q11('#results').hidden");
+        await Js(@"Storage.prototype.setItem=function(k,v){if(k==='wi:2:settings')throw new DOMException('test','QuotaExceededError');return persistNames.call(this,k,v)}
+            nameBox().click()");
+        await Check("quota keeps session protection","!pref11().localNamesOnly&&nameBox().checked&&q11('#status').innerText.includes('Names stay local this session')");
+        await Check("warning at the blocked control","q11('#local-names-error')?.innerText.includes('Names stay local this session')&&nameBox().getAttribute('aria-describedby').startsWith('local-names-error ')&&q11('#local-names-error').getBoundingClientRect().top>0&&q11('#local-names-error').getBoundingClientRect().bottom<innerHeight");
+        await Capture("quota-local");
+        window.ClientSize=new Size((int)(320*dpi),(int)(844*dpi));
+        await Js("q11('#lang').click();nameBox().scrollIntoView({block:'center',behavior:'instant'})");
+        await Task.Delay(150);
+        await Check("narrow Arabic warning stays at switch","document.dir==='rtl'&&innerWidth===320&&fit11()&&nameBox().checked&&q11('#local-names-error')?.innerText.includes('لهذه الجلسة')&&!q11('#local-names-error').innerText.includes('session')&&q11('#local-names-error').getBoundingClientRect().top>0&&q11('#local-names-error').getBoundingClientRect().bottom<=q11('aside').getBoundingClientRect().top");
+        await Capture("quota-ar-320");
+        await Js("q11('#lang').click()");
+        await Js("sendName('Tokyo');Storage.prototype.setItem=persistNames");
+        await Check("session restriction effective","q11('#results').hidden&&q11('#status').innerText.includes('Name search is local')");
+        if(File.ReadAllText(trace)!=before)throw new InvalidDataException("Unexpected request count");
+        File.AppendAllText(log,"PASS only original two archived responses before explicit search\n");
+        await Js(@"set11('#theme','light')");
+        await Check("ordinary save preserves stricter policy","pref11().localNamesOnly&&nameBox().checked&&!q11('#local-names-error')");
+        await Js(@"window.getNames=Storage.prototype.getItem
+            window.readGap=0
+            Storage.prototype.getItem=function(k){
+              if(k==='wi:2:settings'&&readGap>0){readGap--;throw new DOMException('test','SecurityError')}
+              return getNames.call(this,k)
+            }
+            Storage.prototype.setItem=function(k,v){
+              persistNames.call(this,k,v)
+              if(k==='wi:2:settings')readGap=2
+            }
+            nameBox().click()
+            Storage.prototype.setItem=persistNames
+            Storage.prototype.getItem=getNames");
+        await Check("unconfirmed readback never claims persistence","readGap===0&&!pref11().localNamesOnly&&nameBox().checked&&q11('#local-names-error')?.innerText.includes('Could not verify')&&fit11()");
+        await Capture("unconfirmed-320");
+        await Js("sendName('Tokyo')");
+        await Check("no lookup on unconfirmed release","q11('#results').hidden&&q11('#status').innerText.includes('Name search is local')");
+        await Js("nameBox().click();sendName('Tokyo')");
+        await Check("explicit search after release","!q11('#local-names-error')&&!pref11().localNamesOnly&&!q11('#results').hidden&&q11('#results button')?.textContent.includes('Tokyo')");
+        var rows=File.ReadAllLines(trace);
+        if(rows.Length!=7||!rows[6].StartsWith("synthetic ",StringComparison.Ordinal))throw new InvalidDataException();
+        File.AppendAllText(log,"PASS only one explicit name attempt after release\n");
+    }
     static async Task SettingsAudit(Form window,double dpi){
         var args=Environment.GetCommandLineArgs();
         var trace=Path.Combine(folder,"replay.txt");

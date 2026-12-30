@@ -10,9 +10,9 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyProduct("Weather Intelligence")]
 [assembly: AssemblyCompany("Murad Adnan Khayoon")]
 [assembly: AssemblyCopyright("© 2026 Murad Adnan Khayoon")]
-[assembly: AssemblyDescription("Weather Intelligence · R11a10 · إنشاء وتطوير مراد عدنان خيون")]
+[assembly: AssemblyDescription("Weather Intelligence · R11a11 · إنشاء وتطوير مراد عدنان خيون")]
 [assembly: AssemblyVersion("0.4.0.1")]
-[assembly: AssemblyFileVersion("0.4.0.18")]
+[assembly: AssemblyFileVersion("0.4.0.19")]
 [assembly: AssemblyInformationalVersion("0.4.0-alpha.1")]
 
 sealed class Host : Form
@@ -71,8 +71,8 @@ sealed class Host : Form
         replay=localReplay;
         verify = test!=null;
         profile = verify ? Path.Combine(Directory.GetCurrentDirectory(), "verification", Guid.NewGuid().ToString("N"))
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeatherIntelligence", "Alpha4-R11a10");
-        Text = "Weather Intelligence   /   0.4.0-alpha.1 · R11a10";
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeatherIntelligence", "Alpha4-R11a11");
+        Text = "Weather Intelligence   /   0.4.0-alpha.1 · R11a11";
         if(replay)Text="OFFLINE QA / archived + synthetic fixtures / "+Text;
         StartPosition = FormStartPosition.CenterScreen;
         using (Graphics g = CreateGraphics()) {
@@ -179,7 +179,7 @@ sealed class Host : Form
                     catch { BeginInvoke(new Action(()=>MessageBox.Show("تعذر فتح الرابط / Cannot open link"))); }
                 }
             };
-            if(mode=="--choice" || mode=="--resume" || mode=="--displays" || mode=="--settings" || mode=="--amounts" || mode=="--runs" || mode=="--selection" || mode=="--locations" || mode=="--contrast" || mode=="--cursor" || mode=="--itinerary" || mode=="--rollover" || mode=="--privacy" || mode=="--personal" || mode=="--regional" || mode=="--features" || mode=="--controls" || mode=="--identity" || mode=="--polar" || mode=="--ux" || mode=="--survey" || mode=="--cart" || mode=="--pairs" || mode=="--oracle" || mode=="--isolate" || mode=="--verify" || mode=="--science" || mode=="--qualify" || mode=="--quarter" || mode=="--soak" || mode=="--short" || mode=="--chem" || mode=="--atlas" || mode=="--bench") {
+            if(mode=="--choice" || mode=="--names" || mode=="--resume" || mode=="--displays" || mode=="--settings" || mode=="--amounts" || mode=="--runs" || mode=="--selection" || mode=="--locations" || mode=="--contrast" || mode=="--cursor" || mode=="--itinerary" || mode=="--rollover" || mode=="--privacy" || mode=="--personal" || mode=="--regional" || mode=="--features" || mode=="--controls" || mode=="--identity" || mode=="--polar" || mode=="--ux" || mode=="--survey" || mode=="--cart" || mode=="--pairs" || mode=="--oracle" || mode=="--isolate" || mode=="--verify" || mode=="--science" || mode=="--qualify" || mode=="--quarter" || mode=="--soak" || mode=="--short" || mode=="--chem" || mode=="--atlas" || mode=="--bench") {
                 await CheckEmptyStorage();
                 File.AppendAllText(Path.Combine(profile,"binding.txt"),"EMPTY STORAGE\n");
             }
@@ -214,15 +214,14 @@ sealed class Host : Form
                     if(ready!="true")throw new InvalidDataException();
                 }
             }
+            if(mode=="--features"||mode=="--polar"||mode=="--survey")Probes.Listen(web,profile,mode);
             if(mode=="--polar"){
-                Probes.Listen(web,profile);
                 await view.ExecuteScriptAsync("localStorage.setItem('wi:2:settings',JSON.stringify({favorites:[{name:'Longyearbyen',country:'NO',lat:78.2232,lon:15.6469,zone:'Arctic/Longyearbyen'},{name:'Antarctic',country:'AQ',lat:-78,lon:15.6469,zone:'Antarctica/Troll'}]}))");
             }
             if(mode=="--features" || mode=="--ux" || mode=="--survey"){
-                Probes.Listen(web,profile);
                 await view.ExecuteScriptAsync("localStorage.setItem('wi:2:settings',JSON.stringify({favorites:[{name:'London',country:'UK',lat:51.5074,lon:-0.1278,zone:'Europe/London'}]}))");
             }
-            if(mode=="--controls"||mode=="--oracle"||mode=="--pairs")Probes.Observe(web,profile,mode=="--pairs");
+            if(mode=="--controls"||mode=="--oracle"||mode=="--pairs")Probes.Observe(web,profile,mode);
             // Keyboard input must reach the embedded page on first use.
             // Only select our child when the form already owns focus. Do not
             // reactivate an inactive window or refocus on subsequent reloads.
@@ -237,7 +236,7 @@ sealed class Host : Form
             if (verify) {
                 if(corpus!=null&&mode!="--choice")await corpus.ChooseInReplay(web);
                 if(mode=="--verify") await Verification.Run(this, view, profile, watch, corpus);
-                else if(mode=="--choice" || mode=="--resume" || mode=="--displays" || mode=="--settings" || mode=="--amounts" || mode=="--runs" || mode=="--selection" || mode=="--locations" || mode=="--contrast" || mode=="--cursor" || mode=="--itinerary" || mode=="--rollover" || mode=="--privacy" || mode=="--personal" || mode=="--regional" || mode=="--features" || mode=="--controls" || mode=="--identity" || mode=="--polar" || mode=="--ux" || mode=="--survey" || mode=="--cart" || mode=="--pairs" || mode=="--oracle" || mode=="--science" || mode=="--qualify" || mode=="--chem" || mode=="--atlas" || mode=="--bench") await Probes.Run(this,view,profile,mode,watch);
+                else if(mode=="--choice" || mode=="--names" || mode=="--resume" || mode=="--displays" || mode=="--settings" || mode=="--amounts" || mode=="--runs" || mode=="--selection" || mode=="--locations" || mode=="--contrast" || mode=="--cursor" || mode=="--itinerary" || mode=="--rollover" || mode=="--privacy" || mode=="--personal" || mode=="--regional" || mode=="--features" || mode=="--controls" || mode=="--identity" || mode=="--polar" || mode=="--ux" || mode=="--survey" || mode=="--cart" || mode=="--pairs" || mode=="--oracle" || mode=="--science" || mode=="--qualify" || mode=="--chem" || mode=="--atlas" || mode=="--bench") await Probes.Run(this,view,profile,mode,watch);
                 else await Profile.Run(this,view,profile,mode);
                 if(corpus!=null)await corpus.Finish(web);
                 Close();
@@ -262,7 +261,7 @@ sealed class Host : Form
         Application.SetCompatibleTextRenderingDefault(false);
         if(args.Length==0){Application.Run(new Host(null,false));return;}
         bool replay=args.Length==2&&args[1]=="--offline-corpus";
-        if(replay&&Array.IndexOf(new[]{"--choice","--resume","--displays","--settings","--amounts","--runs","--selection","--locations","--contrast","--cursor","--itinerary","--rollover","--privacy","--personal","--features","--verify","--controls","--identity","--oracle","--pairs","--survey","--polar","--cart","--short","--quarter","--soak","--profile","--bench","--isolate","--qualify","--science"},args[0])>=0)
+        if(replay&&Array.IndexOf(new[]{"--choice","--names","--resume","--displays","--settings","--amounts","--runs","--selection","--locations","--contrast","--cursor","--itinerary","--rollover","--privacy","--personal","--features","--verify","--controls","--identity","--oracle","--pairs","--survey","--polar","--cart","--short","--quarter","--soak","--profile","--bench","--isolate","--qualify","--science"},args[0])>=0)
             Application.Run(new Host(args[0],true));
         else if(args.Length==1&&Array.IndexOf(new[]{"--regional","--controls","--identity","--ux","--polar","--survey","--cart","--pairs","--oracle","--isolate","--verify","--blank","--profile","--soak","--quarter","--qualify","--atlas","--chem","--bench","--short","--science"},args[0])>=0) Application.Run(new Host(args[0],false));
         else Environment.ExitCode=2;

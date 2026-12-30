@@ -4,7 +4,7 @@ import {workspace,preferences,move,parseCoords,due} from '../web/workspace.js'
 import {baghdad,weather} from '../web/application.js'
 const memory=()=>{
   const m=new Map()
-  return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k),key:i=>Array.from(m.keys())[i],get length(){return m.size}}
+  return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k),key:i=>Array.from(m.keys())[i],get length(){return m.size}}
 }
 test('two locations, damaged preferences, reordering and deduplication',()=>{
   const other={...baghdad,lat:34}
@@ -24,7 +24,8 @@ test('Arabic and decimal coordinate input, signs and bounds',()=>{
 test('cache budget, scoped deletion, other versions, competing writer',()=>{
   const store=memory(), cache=workspace(store)
   store.setItem('wi:1:settings','preserve')
-  cache.write('settings',{city:baghdad})
+  assert.equal(store.getItem('wi:2:settings'),null)
+  assert.equal(cache.write('settings',{city:baghdad}),true)
   for(let i=0;i<8;i++)assert.ok(cache.write('item'+i,{retrieved:i,body:'v'.repeat(125000)}))
   assert.ok(cache.bytes()<=1048576)
   assert.ok(!cache.read('item0')&&cache.read('item7'))

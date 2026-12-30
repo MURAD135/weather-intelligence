@@ -27,7 +27,7 @@ foreach($v in @(
 }
 if(@($tree -match 'E: meta-data ').Count -ne 4){throw 'Unexpected metadata entries'}
 foreach($v in @(
-    @{meta='BUILD_REVISION'; value='R11a10'},
+    @{meta='BUILD_REVISION'; value='R11a11'},
     @{meta='DEVELOPER_PROFILE'; value='https://github.com/MURAD135'}
 )) {
     $key=[regex]::Escape('local.weather.intelligence.'+$v.meta)

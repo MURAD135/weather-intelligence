@@ -1,5 +1,37 @@
 import {check} from './domain.js'
 
+const maxBytes=524288
+// A complete provider document is mandatory. The separate static atlas has its own range protocol.
+async function readWeatherJSON(response,signal){
+  let reader,finished=false
+  try{
+    check(response.status===200&&!response.redirected&&!response.headers.has('Content-Range'))
+    const mime=response.headers.get('Content-Type')||''
+    check(/^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?$/i.test(mime))
+    const size=response.headers.get('Content-Length')
+    // HTTP can expose the encoded size while fetch() delivers decoded bytes.
+    if(size!==null)check(/^[0-9]{1,9}$/.test(size)&&Number(size)>0&&Number(size)<=maxBytes)
+    check(response.body)
+    reader=response.body.getReader()
+    const decoder=new TextDecoder('utf-8',{fatal:true})
+    let count=0,text=''
+    for(;;){
+      const {done,value}=await reader.read()
+      signal.throwIfAborted()
+      if(done){finished=true;break}
+      check(value instanceof Uint8Array&&(count+=value.byteLength)<=maxBytes)
+      try { text+=decoder.decode(value,{stream:true}) } catch { throw Error('invalid') }
+    }
+    try { return JSON.parse(text+decoder.decode()) } catch { throw Error('invalid') }
+  }finally{
+    if(!finished){
+      // A cleanup failure must not turn a known invalid body into a retryable network error.
+      try { await (reader||response.body)?.cancel() } catch {}
+    }
+    reader?.releaseLock()
+  }
+}
+
 export function transport(fetcher = fetch, clock = Date.now, timeout = 12000) {
   const pending = new Map(), blocked = new Map()
   async function request(url, signal) {
@@ -7,9 +39,10 @@ export function transport(fetcher = fetch, clock = Date.now, timeout = 12000) {
     check(clock() >= (blocked.get(host) || 0), 'limited')
     const timer = AbortSignal.timeout(timeout)
     try {
-      const response = await fetcher(url, {signal:AbortSignal.any([signal, timer]),
+      const active=AbortSignal.any([signal,timer])
+      const response = await fetcher(url, {signal:active,
         cache:'no-store', redirect:'error', credentials:'omit', referrerPolicy:'no-referrer'})
-      signal.throwIfAborted()
+      active.throwIfAborted()
       if (response.status === 429) {
         const retry = response.headers.get('Retry-After')
         const until = /^\d+$/.test(retry) ? clock()+Number(retry)*1000 : Date.parse(retry)
@@ -17,20 +50,10 @@ export function transport(fetcher = fetch, clock = Date.now, timeout = 12000) {
         throw Error('limited')
       }
       check(response.ok, 'service')
-      check(response.headers.get('Content-Type')?.toLowerCase().includes('application/json'))
-      const reader = response.body.getReader(), decoder = new TextDecoder('utf-8',{fatal:true})
-      let size = 0, text = ''
-      while (true) {
-        const {done,value} = await reader.read()
-        if (done) break
-        size += value.length
-        if (size > 524288) { await reader.cancel(); throw Error('invalid') }
-        text += decoder.decode(value, {stream:true})
-      }
-      try { return JSON.parse(text + decoder.decode()) } catch { throw Error('invalid') }
+      return await readWeatherJSON(response,active)
     } catch (e) {
       if (timer.aborted) throw Error('timeout')
-      if (['limited','invalid','service'].includes(e.message)) throw e
+      if (['limited','invalid','service'].includes(e?.message)) throw e
       throw Error('network')
     }
   }

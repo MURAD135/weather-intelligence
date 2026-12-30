@@ -14,7 +14,7 @@
 
 إذا انقطع التنزيل بعد فحص جزء كامل فاختر **متابعة التنزيل** في الصفحة نفسها، أو **البدء من جديد**. لا تظهر الخريطة حتى يكتمل فحص الملف كله. يُمسح التقدّم عند إعادة تحميل الصفحة.
 
-يتضمن هذا المستودع أيضًا شفرة تطبيقي Windows وAndroid للمراجعة R11a10. عند أول تشغيل اختر «البقاء دون اتصال» لاستكشاف الخريطة المؤرخة، أو «الاتصال وعرض الطقس» لطلب توقعات الموقع المحدّد. إضافة مواقع جديدة إلى سجلّ المدن اختيارية، ويمكن مسح القائمة وحدها من الضبط. توضح [الخصوصية](PRIVACY.md) كيف تختلف اتصالاتهما بالشبكة عن الموقع. الإصدار التجريبي لم يحصل على اعتماد علمي أو تجاري.
+يتضمن هذا المستودع أيضًا شفرة تطبيقي Windows وAndroid للمراجعة R11a11. عند أول تشغيل اختر «البقاء دون اتصال» لاستكشاف الخريطة المؤرخة، أو «الاتصال وعرض الطقس» لطلب توقعات الموقع المحدّد. من الضبط يمكنك تفعيل «إبقاء البحث بأسماء المدن على الجهاز» لحصر البحث في المواقع المحفوظة. يظل طلب الطقس عبر الإنترنت يرسل إحداثيات الموقع. إضافة مواقع جديدة إلى سجلّ المدن اختيارية، ويمكن مسح القائمة وحدها من الضبط. توضح [الخصوصية](PRIVACY.md) كيف تختلف اتصالاتهما بالشبكة عن الموقع. الإصدار التجريبي لم يحصل على اعتماد علمي أو تجاري.
 
 ## Explore the data
 
@@ -28,7 +28,7 @@ Select a city, pick a map point or use the arrow keys on the map. Add a second c
 | Time and motion | Thirteen native steps, three hours apart. Arrowheads and optional accelerated particles show airflow. Bearings show where wind comes from, clockwise from true north. |
 | Comparisons | Two locations on the same grid and forecast step. Differences use values before display rounding. Humidity and cloud differences are in percentage points (pp). |
 
-**Research preview · 0.4.0-alpha.1 · Native R11a10**. The website displays a dated model sample. Use your local meteorological authority for current conditions and warnings. File integrity and numerical agreement are separate from forecast skill. `DATA_ACCURACY_GATE` is blocked. Independent forward verification, physical-device qualification and distribution checks remain open. No official affiliation or forecast accuracy percentage is claimed.
+**Research preview · 0.4.0-alpha.1 · Native R11a11**. The website displays a dated model sample. Use your local meteorological authority for current conditions and warnings. File integrity and numerical agreement are separate from forecast skill. `DATA_ACCURACY_GATE` is blocked. Independent forward verification, physical-device qualification and distribution checks remain open. No official affiliation or forecast accuracy percentage is claimed.
 
 ## Repository guide
 
@@ -57,6 +57,8 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173/) and stop the preview with Ctrl+C. 
 
 ### Verify the sample
 
+The offline suite also checks the native clients. On Windows, the diagnostic policy test uses PowerShell 7 (`pwsh.exe`) to compile a local C# test in memory. That platform-specific test is omitted on other systems.
+
 ```sh
 npm test
 node tools/prepare-atlas.mjs --verify
@@ -74,7 +76,9 @@ The last command uses Python 3.10+ and only its standard library. On Windows, re
 
 Use a clean disposable Android test profile. A local debug build and a previously installed QA build use the same package identifier but can have different signing identities. Never uninstall a data-bearing installation to work around a signature mismatch. The APK verifier targets the non-debuggable QA variant, and does not certify a Debug build. The optional Windows preflight also looks for the Gradle command and SDK tools on the process path. The build itself uses the included wrapper.
 
-R11a10 uses Android version code 16 and Windows file version 0.4.0.18. On a new profile, choose **Stay offline** to use the archived map or **Enable online weather** to fetch a forecast for the selected place. An older profile without a recorded choice starts paused. Each Windows test revision uses its own local profile. Previous revisions, including R11a9, may still request weather on launch. Read [the native privacy notice](PRIVACY.md) before running those builds.
+R11a11 uses Android version code 17 and Windows file version 0.4.0.19. On a new profile, choose **Stay offline** to use the archived map or **Enable online weather** to fetch a forecast for the selected place. An older profile without a recorded choice starts paused. Each Windows test revision uses its own local profile. Previous revisions, including R11a9, may still request weather on launch. Read [the native privacy notice](PRIVACY.md) before running those builds.
+
+In Preferences, enable **Keep city name searches on this device** to restrict name searches to saved places. While online, requested forecasts and routes still send coordinates. This setting is optional and independent of recent locations.
 
 New additions to recent locations are opt-in. You can keep favourites and cached forecasts while clearing the recent list separately. The website always uses the fixed, archived sample. If a required display component cannot load, use **Reload atlas** once connectivity is restored.
 

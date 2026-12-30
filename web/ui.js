@@ -20,7 +20,7 @@ const get=(url,...args)=>{
   if(s.networkPaused||cache.reader||cache.retired||!cache.permitsRequests())return Promise.reject(Error('paused'))
   if(String(url).startsWith('https://geocoding-api.open-meteo.com/')){
     const name=new URL(url).searchParams.get('name')
-    if(cache.settingsBlocked||localTerm(s,name)||cache.protectsName(name))return Promise.reject(Error('query'))
+    if(s.localNamesOnly||!cache.permitsNameSearch()||localTerm(s,name)||cache.protectsName(name))return Promise.reject(Error('query'))
   }
   return send(url,...args)
 }
@@ -147,8 +147,12 @@ function controls(){
   $('theme').replaceChildren(...['system','light','dark'].map((v,i)=>new Option(t(['النظام','فاتح','داكن'][i],['System','Light','Dark'][i]),v)))
   $('theme').value=s.theme
   label($('theme'),t('المظهر','Theme'))
-  $('query').placeholder=s.networkPaused?t('المواقع المحفوظة…','Saved places…'):t('مدينة أو إحداثيات…','City or coordinates…')
-  label($('query'),s.networkPaused?t('البحث في المواقع المحفوظة','Search saved places'):t('ابحث عن مدينة أو خط العرض، خط الطول','Search a city or latitude, longitude'))
+  const namesOff=s.localNamesOnly||cache.settingsBlocked
+  $('query').placeholder=s.networkPaused?t('المواقع المحفوظة…','Saved places…'):namesOff?
+    t('محلي أو إحداثيات…','Saved or coordinates…'):t('مدينة أو إحداثيات…','City or coordinates…')
+  label($('query'),s.networkPaused?t('البحث في المواقع المحفوظة','Search saved places'):namesOff?
+    t('اسم محفوظ أو إحداثيات تُرسل للمزوّد','Saved name or coordinates sent to the provider'):
+    t('ابحث عن مدينة أو خط العرض، خط الطول','Search a city or latitude, longitude'))
   $('glass').innerHTML=glyph('search')
   $('query').setAttribute('aria-keyshortcuts','Control+K')
   text('go',t('بحث','Search'))
@@ -163,7 +167,9 @@ function controls(){
   text('interval',t('اختر ساعة للتفاصيل، ثم حرّك المؤشر لتغيير الوقت.','Select an hour for details, then drag the slider to change the time.'))
   text('uncertain',t('الصغرى ثم العظمى. اختر يومًا للتفاصيل. يزداد عدم اليقين مع بُعد الموعد.','Low then high. Select a day for details. Later forecasts are less certain.'))
   text('about',t('المصادر وطبيعة البيانات','Sources & data quality'))
-  text('privacy',cache.reader?word(cache.viewNotice):!s.connectionChosen?t('الطقس والبحث عبر الإنترنت اختياريان.','Online weather and search are optional.'):s.networkPaused?word('paused'):t('تجربة شخصية غير تجارية. تُرسل عبارة البحث وإحداثيات المكان إلى Open-Meteo.','Private non-commercial use. Searches and coordinates go to Open-Meteo.'))
+  text('privacy',cache.reader?word(cache.viewNotice):!s.connectionChosen?t('الطقس والبحث عبر الإنترنت اختياريان.','Online weather and search are optional.'):s.networkPaused?word('paused'):namesOff?
+    t('بحث الأسماء محلي. تُرسل الإحداثيات إلى Open-Meteo للتجربة الشخصية.','Name search stays local. Open-Meteo receives coordinates for personal evaluation.'):
+    t('تجربة شخصية غير تجارية. تُرسل عبارة البحث وإحداثيات المكان إلى Open-Meteo.','Private non-commercial use. Searches and coordinates go to Open-Meteo.'))
   text('cancel',t('إلغاء','Cancel'))
 }
 function go(next,point=null){
@@ -1232,7 +1238,7 @@ function showIdentity(open){
     mark.innerHTML=glyph('cloud')
     const title=el(hero,'h2','','Weather Intelligence')
     title.dir='ltr'
-    el(hero,'bdi','','v0.4.0-alpha.1  ·  R11a10  /  '+(/Android/i.test(navigator.userAgent)?'Android · 16':'Windows · 0.4.0.18')).dir='ltr'
+    el(hero,'bdi','','v0.4.0-alpha.1  ·  R11a11  /  '+(/Android/i.test(navigator.userAgent)?'Android · 17':'Windows · 0.4.0.19')).dir='ltr'
     const body=el(d,'div','id-body')
     const owner=el(body,'div','id-owner')
     // Provisional seal from the owner's example, confined to About.
@@ -1259,8 +1265,8 @@ function showIdentity(open){
     }
     const mobile=/Android/i.test(navigator.userAgent)
     section(t('الخصوصية','Privacy'),t(
-      'تُحفظ المدن والأسماء المحلية واللقطات وحدود المتابعة ومركز الخريطة بعد السحب على هذا الجهاز. يمكنك مسحها من الضبط. يتلقى Open-Meteo البحث وإحداثيات المدينة. عند طلب رحلة يتلقى إحداثيات نقاطها معًا وبالترتيب. يبقى موعد الانطلاق والسرعة على الجهاز. ',
-      'Cities, local labels, snapshots, watch limits and the map centre after panning stay on this device. Clear them in Preferences. Open-Meteo receives searches and city coordinates. Submitting a route sends the ordered waypoints together. Departure and speed stay on this device. ')+
+      'تُحفظ المدن والأسماء المحلية واللقطات وحدود المتابعة ومركز الخريطة بعد السحب على هذا الجهاز. يمكنك مسحها من الضبط. يتلقى Open-Meteo إحداثيات المدينة، ويتلقى عبارات البحث عند السماح ببحث الأسماء عبر الإنترنت. عند طلب رحلة يتلقى إحداثيات نقاطها معًا وبالترتيب. يبقى موعد الانطلاق والسرعة على الجهاز. ',
+      'Cities, local labels, snapshots, watch limits and the map centre after panning stay on this device. Clear them in Preferences. Open-Meteo receives city coordinates and, when name search is enabled online, your submitted search terms. Submitting a route sends the ordered waypoints together. Departure and speed stay on this device. ')+
       (mobile?t('تحديد موقع الجهاز معطّل على Android.','Device location is disabled on Android.'):t('يتطلب تحديد موقع الجهاز إذنك.','Device location requires permission.')))
     el(body.lastChild,'p','',t(
       'تجري مقارنة النقطتين على الجهاز. يرسل زر طلب توقّع النقطة إحداثيات المؤشر المعروضة على الزر إلى Open-Meteo. يُضاف الموقع إلى القائمة الأخيرة بعد نجاح الطلب إذا فعّلت حفظها.',
@@ -1271,6 +1277,9 @@ function showIdentity(open){
     el(body.lastChild,'p','',t(
       'تُطابق تسميات المفضلة على الجهاز. يوقف خيار الخصوصية طلبات الطقس والبحث الجديدة. قد تكتمل طلبات سابقة. النافذة الإضافية تعرض المحتوى المحفوظ فقط. عند تعذّر قراءة الإعدادات يتوقّف الاتصال تلقائيًا.',
       'Favorite labels are matched on this device. Pausing stops new weather and search requests. Earlier requests may finish. A second window displays saved content only. Requests pause if settings cannot be read.'))
+    el(body.lastChild,'p','',t(
+      'يمكنك إبقاء البحث بأسماء المدن على الجهاز من الضبط. عند الاتصال تُرسل إحداثيات الأماكن التي تطلب طقسها، حتى إذا كان البحث بالأسماء محليًا.',
+      'Keep city name searches on this device in Preferences. While online, coordinates are sent for places you request even when names stay local.'))
     if(!mobile)el(body.lastChild,'p','',t(
       'يستخدم هذا الإصدار من Windows ملفًا مستقلًا. يقتصر تغيير الاتصال أو مسح البيانات هنا على هذا الملف ولا يمس النسخ السابقة.',
       'This Windows revision uses its own profile. Changing the connection choice or clearing data here affects only this profile. Older profiles stay intact.'))
@@ -1314,6 +1323,33 @@ function showIdentity(open){
 }
 // The decision is scoped to this writable profile. Never reuse a detached button
 // after navigation, a settings reset, window handover or a second activation.
+function changeLocalNamesOnly(enabled,control){
+  if(typeof enabled!=='boolean'||!control?.isConnected||control.disabled||control.checked!==enabled||
+     enabled===s.localNamesOnly||clearing||locked||cache.reader||cache.retired||cache.settingsBlocked||
+     cache.resetFailed||page!=='settings'||control!==document.querySelector('.local-names-setting input'))return false
+  dismiss()
+  $('query').value=''
+  const stored=cache.setLocalNamesOnly({...s,localNamesOnly:enabled})
+  if(stored||enabled)s.localNamesOnly=enabled
+  failed=!stored
+  popup=stored?'':nameSaveNotice()
+  controls()
+  render()
+  const current=document.querySelector('.local-names-setting input')
+  current?.focus({preventScroll:true})
+  if(!stored)current?.scrollIntoView?.({block:'center',behavior:'instant'})
+  return stored
+}
+function nameSaveNotice(){
+  if(cache.nameSaveError==='unconfirmed')return t(
+    'تعذّر تأكيد الإعداد المحفوظ. يبقى البحث بالأسماء محليًا الآن. تحقّق من الإعداد بعد إعادة الفتح.',
+    'Could not verify the saved choice. Names stay local for now. Check the setting when you reopen the app.')
+  return cache.nameSaveError==='session'?t(
+    'تعذّر حفظ الخيار. تبقى الأسماء على الجهاز لهذه الجلسة. راجع الإعداد عند إعادة الفتح.',
+    'Could not save this choice. Names stay local this session. Check this setting when you reopen the app.'):
+    t('تعذّر حفظ التغيير. بقي البحث بالأسماء محليًا.','Could not save the change. City name search stays local.')
+}
+
 function decideConnection(online,source,first=true){
   if(typeof online!=='boolean'||!source?.isConnected||source.disabled||clearing||
      cache.reader||cache.retired||cache.resetFailed)return false
@@ -1356,7 +1392,9 @@ function connectionPanel(root){
   const title=el(caption,'h2','',t('كيف تريد عرض الطقس؟','Online or offline weather?'))
   title.id='connection-title'
   const body=el(box,'div','connection-message')
-  el(body,'p','',t('عند الاتصال، يتلقى Open-Meteo إحداثيات الموقع للتوقعات وجودة الهواء، وأسماء المدن عند البحث، ونقاط الرحلة عند طلبها.',
+  el(body,'p','',s.localNamesOnly||cache.settingsBlocked?t(
+    'عند الاتصال تبقى أسماء البحث محلية. يتلقى Open-Meteo إحداثيات الموقع للتوقعات وجودة الهواء ونقاط الرحلة عند طلبها.',
+    'Name searches stay local. Online, Open-Meteo receives coordinates for the forecast and air quality, plus route points you submit.'):t('عند الاتصال، يتلقى Open-Meteo إحداثيات الموقع للتوقعات وجودة الهواء، وأسماء المدن عند البحث، ونقاط الرحلة عند طلبها.',
     'Online, Open-Meteo receives the selected coordinates for forecasts and air quality, city searches and any route points you submit.'))
   el(body,'p','',t('دون اتصال، يمكنك استكشاف الخريطة المؤرّخة وأي توقعات محفوظة. غيّر اختيارك من الإعدادات.',
     'Offline, explore the archived map and any saved forecasts. Change this choice in Settings.'))
@@ -1376,8 +1414,8 @@ function connectionPanel(root){
     'This device stores the selected place and preferences. No automatic device location request. Recent locations are off by default.'))
   el(details,'p','',t('يمكن أن تتضمن سجلات Open-Meteo إحداثيات لمدة تصل إلى 90 يومًا. تستقبل NOAA طلبات الخرائط المتصلة لمناطق محددة. قد يرى المزوّدون عنوان الإنترنت.',
     'Open-Meteo logs can contain coordinates for up to 90 days. NOAA receives online map requests for fixed areas. Providers can see your IP address.'))
-  el(details,'p','',t('يشمل اختيارك طلبات الطقس والبحث لهذا الملف. الروابط الخارجية واتصالات النظام منفصلة. الاستخدام التجريبي الشخصي فقط.',
-    'This choice applies to weather and search requests for this profile. System traffic and external links are separate. For private evaluation only.'))
+  el(details,'p','',t('يسري الاختيار على هذا الملف. يمكنك إبقاء البحث بأسماء المدن محليًا من الضبط. لا يشمل القرار الروابط الخارجية أو اتصالات النظام. للاستخدام التجريبي الشخصي فقط.',
+    'This choice applies to this profile. Keep city name searches local in Preferences. System traffic and external links are separate. For private evaluation only.'))
 }
 function settings(root){
   if(!s.connectionChosen&&!cache.reader&&!cache.settingsBlocked)connectionPanel(root)
@@ -1429,12 +1467,27 @@ function settings(root){
     document.querySelector('.pause-setting input')?.focus({preventScroll:true})
   })
   if(cache.reader||!s.connectionChosen)pause.querySelector('input').disabled=true
-  if(s.connectionChosen&&s.networkPaused&&!cache.reader)note(setup,t(
+  if(s.connectionChosen&&s.networkPaused&&!cache.reader)note(setup,s.localNamesOnly||cache.settingsBlocked?t(
+    'عند الاستئناف تبقى أسماء البحث محلية. يتلقى Open-Meteo إحداثيات المدينة للطقس والهواء، ونقاط الرحلة عند طلبها.',
+    'On resume, name searches stay local. Open-Meteo receives coordinates for weather and air quality, plus route points you submit.'):t(
     'عند الاستئناف يتلقى Open-Meteo إحداثيات المدينة للطقس والهواء، وأسماء المدن ونقاط الرحلة عند طلبها.',
     'On resume, Open-Meteo receives city coordinates for weather and air quality, plus searches and route points you submit.'))
   if(!cache.reader&&failed&&s.networkPaused)note(setup,t('تعذّر حفظ الإيقاف. قد تعود الإعدادات السابقة بعد إغلاق التطبيق.','Could not save the pause. Earlier settings may return when you reopen the app.'))
   if(!cache.reader&&!cache.settingsBlocked)note(setup,t('يستمر الإيقاف بعد إعادة الفتح عند نجاح الحفظ. تبقى اللقطات بعمرها الأصلي والخريطة المؤرّخة متاحة. قد تكتمل طلبات بدأت سابقًا. لا يشمل الإيقاف الروابط الخارجية أو اتصالات النظام.',
     'When saved, this pause survives restart. Saved forecasts keep their original ages. The archived map remains available. Existing requests may finish. System connections and external links are separate.'))
+  const names=setting(t('إبقاء البحث بأسماء المدن على الجهاز','Keep city name searches on this device'),'localNamesOnly')
+  names.classList.add('local-names-setting')
+  toggle(names,s.localNamesOnly,(v,c)=>{
+    if(!changeLocalNamesOnly(v,c))c.checked=s.localNamesOnly
+  })
+  const input=names.querySelector('input')
+  input.disabled=locked||cache.reader||cache.settingsBlocked
+  if(cache.nameSaveError)badge(setup,nameSaveNotice()).id='local-names-error'
+  const explanation=el(setup,'p','note',t(
+    'عند التفعيل، يقتصر البحث بالأسماء على المواقع المحفوظة. عند الاتصال، تظل إحداثيات الموقع والرحلة متاحة للمزوّد، حتى عند إدخالها يدويًا.',
+    'When enabled, name searches cover saved places only. While online, the provider still receives coordinates for locations and routes you request, including coordinates you enter.'))
+  explanation.id='local-names-note'
+  input.setAttribute('aria-describedby',(cache.nameSaveError?'local-names-error ':'')+explanation.id)
   const hideSaved=setting(t('إخفاء اقتراحات المدن المحفوظة أثناء البحث','Hide saved places in search suggestions'),'privacySearch')
   hideSaved.classList.add('saved-search-setting')
   toggle(hideSaved,s.privacySearch,v=>{s.privacySearch=v;dismiss();persist();status()})
@@ -1761,6 +1814,12 @@ function submit(pair=false){
     dismiss();popup=t('البحث بالأسماء متوقف لحماية تسمياتك. راجع الإعدادات.','To protect saved labels, name search is off. Check Preferences.')
     status();return
   }
+  if(!cache.reader&&!s.networkPaused&&!coordinate&&(s.localNamesOnly||!cache.permitsNameSearch())){
+    suggestions()
+    popup=box.hidden?t('بحث الأسماء محلي فقط. راجع المواقع المحفوظة في المدن والمقارنة.','Name search is local. Open Locations to see saved places.'):''
+    status()
+    return
+  }
   if(!cache.reader&&!coordinate&&cache.protectsName(input)&&!localTerm(s,input)){
     dismiss()
     popup=t('لم يُحفظ تعديل هذا الاسم المحلي. بقي البحث على الجهاز.','Your change to this local label was not saved. The search stayed on this device.')
@@ -1775,6 +1834,7 @@ function submit(pair=false){
   geocode++;window.scrollTo(0,0)
   box.hidden=false;box.textContent=word('loading')
   search(signal=>coordinate?forecast.coordinates(...parseCoords(input),signal):forecast.search(input,t('ar','en'),signal),list=>{
+    if(!coordinate&&(s.localNamesOnly||!cache.permitsNameSearch())){dismiss();return}
     if(coordinate){choose(list);return}
     box.textContent=list.length?'':word('empty')
     for(const p of list){
@@ -1903,11 +1963,11 @@ function boot(writable,coordinated=true){
     }
     if(cache.reader&&(e.key==='wi:2:settings'||e.key===null)){
       const priorBlocked=cache.settingsBlocked,next=cache.loadSettings()
-      const keys=['privacySearch','rememberRecent','favorites','recent','nicknames']
+      const keys=['privacySearch','localNamesOnly','rememberRecent','favorites','recent','nicknames']
       if(e.key===null||e.newValue===null){dismiss();$('query').value='';location.reload();return}
       if(priorBlocked===cache.settingsBlocked&&keys.every(k=>JSON.stringify(s[k])===JSON.stringify(next[k])))return
       dismiss()
-      if(localTerm(s,$('query').value)||localTerm(next,$('query').value))$('query').value=''
+      if(s.localNamesOnly!==next.localNamesOnly||localTerm(s,$('query').value)||localTerm(next,$('query').value))$('query').value=''
       for(const k of keys)s[k]=next[k]
       resetComparison();render()
       return

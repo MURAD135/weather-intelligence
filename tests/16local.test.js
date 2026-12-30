@@ -37,13 +37,18 @@ test('labels reject directional override, controls, hostile markup, mixed field 
   assert.equal(local.nickname('مكتب أربيل'),'مكتب أربيل')
 })
 test('hidden alias search is never promoted to geocoding and matching is normalization aware',()=>{
-  const s=local.preferences({...sample(),privacySearch:true})
+  // A non-local search is actionable only with an existing affirmative grant.
+  const data=new Map([['wi:2:settings',JSON.stringify({...sample(),privacySearch:true,
+    connectionChosen:true,networkPaused:false})],['wi:2:online','1']])
+  const cache=local.workspace({getItem:k=>data.get(k)??null})
+  const s=cache.loadSettings()
+  assert.equal(cache.permitsNameSearch(),true)
   for(const term of ['حَـدِيقَة ١','حدي','HOME base','Home    Base','base'])assert.equal(local.localTerm(s,term),true)
   assert.equal(local.localTerm(s,'Lisbon'),false)
   let calls=0
   const nodes={query:{value:''},results:{replaceChildren(){}}}
   const code=ui.slice(ui.indexOf('function submit(pair='),ui.indexOf('function ageKey('))
-  const env={s,...local,cache:local.workspace({getItem:()=>null}),clearing:false,word:k=>k,t:(a,b)=>b,$:id=>nodes[id],geocode:0,
+  const env={s,...local,cache,clearing:false,word:k=>k,t:(a,b)=>b,$:id=>nodes[id],geocode:0,
     popup:'',status:()=>{},suggestions:()=>{},dismiss:()=>{},window:{scrollTo(){}},search:()=>{calls++}}
   runInNewContext(code,env)
   nodes.query.value='Home Base';env.submit();assert.equal(calls,0)
@@ -52,6 +57,8 @@ test('hidden alias search is never promoted to geocoding and matching is normali
   assert.equal(calls,0)
   s.networkPaused=false
   nodes.query.value='Lisbon';env.submit();assert.equal(calls,1)
+  data.delete('wi:2:online')
+  env.submit();assert.equal(calls,1)
 })
 test('pause has no vendor fetch, cache writes or freshness promotion for fresh, stale, expired or absent',async()=>{
   const now=Date.UTC(2026,11,28,17)

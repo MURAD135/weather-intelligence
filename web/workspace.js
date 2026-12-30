@@ -65,6 +65,7 @@ export function preferences(raw) {
     (!Object.hasOwn(s,'connectionChosen')&&s.networkPaused===true)
   return {connectionChosen,city:safeCity(s.city)||baghdad,ar:s.ar!==false,imperial:s.imperial===true,
     theme:['light','dark'].includes(s.theme)?s.theme:'system',
+    localNamesOnly:s.localNamesOnly===true,
     haptics:s.haptics!==false,privacySearch:s.privacySearch===true,rememberRecent:s.rememberRecent===true,
     reduced:s.reduced===true,compact:s.compact===true,advanced:s.advanced===true,
     cityWind:['kt','m/s','km/h','mph'].includes(s.cityWind)?s.cityWind:'auto',
@@ -117,14 +118,14 @@ export function workspace(store,writable=true,competing=false) {
   // Session edits mutate the label dictionary before persistence. Keep an
   // independent copy of the last settings that actually reached this store.
   let saved={nicknames:{}}
-  function remember(settings){saved={nicknames:{...settings?.nicknames}}}
+  function remember(settings){saved={nicknames:{...settings?.nicknames},localNamesOnly:settings?.localNamesOnly===true}}
   function loadSettings(){
     active=temporary=false
     if(resetFailed)return preferences({connectionChosen:false,networkPaused:true,privacySearch:true})
     const {status,value}=base.inspect('settings')
     const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
     const readable=status==='missing'||status==='stored'&&object(value)
-      &&['networkPaused','connectionChosen','privacySearch','rememberRecent'].every(k=>!(k in value)||typeof value[k]==='boolean')
+      &&['networkPaused','connectionChosen','privacySearch','rememberRecent','localNamesOnly'].every(k=>!(k in value)||typeof value[k]==='boolean')
       &&(!('favorites' in value)||Array.isArray(value.favorites))
       &&(!('nicknames' in value)||object(value.nicknames))
     // A partially damaged favorite can silently turn its old label into a remote query.
@@ -142,6 +143,41 @@ export function workspace(store,writable=true,competing=false) {
     }
     return settings
   }
+  // A restrictive choice takes effect now, even if storage is full. Only the
+  // dedicated switch may relax it, and only after the change is read back.
+  let namesHeld=false,nameError='',unconfirmed=null
+  function savePreferences(value,explicit=false){
+    if(!writable||reader||blocked||retired||resetFailed||!store||!value)return false
+    if(active&&!recorded())return false
+    const current=base.inspect('settings')
+    if(current.status==='unreadable')return false
+    if(unconfirmed){
+      // Reconcile only our exact candidate or the previous complete record.
+      // A competing update is never overwritten while a storage event is pending.
+      if(!unconfirmed.includes(JSON.stringify(current.value)))return false
+      remember(current.value)
+    }
+    const local=current.value?.localNamesOnly
+    if(local!==undefined&&typeof local!=='boolean')return false
+    if((local===true)!==!!saved.localNamesOnly)return false
+    if(!explicit&&(local===true||namesHeld)&&value.localNamesOnly!==true)return false
+    if(!base.write('settings',value))return false
+    if(explicit){
+      const expected=JSON.stringify(value)
+      let match=base.inspect('settings')
+      if(match.status==='unreadable')match=base.inspect('settings')
+      if(match.status!=='stored'||JSON.stringify(match.value)!==expected){
+        namesHeld=true
+        unconfirmed=[JSON.stringify(current.value),expected]
+        return false
+      }
+    }
+    unconfirmed=null
+    remember(value)
+    namesHeld=false
+    nameError=''
+    return true
+  }
   function keys(all=false) {
     const list=[]
     if (store) for (let i=0;i<store.length;i++) {
@@ -158,6 +194,20 @@ export function workspace(store,writable=true,competing=false) {
       if(retired||reader||resetFailed)return false
       if(blocked)return temporary
       return active&&recorded()
+    },
+    permitsNameSearch(){
+      if(namesHeld||blocked||saved.localNamesOnly||!cache.permitsRequests())return false
+      // Recheck the stored restriction before a delayed fallback spelling can leave the device.
+      const current=base.read('settings')
+      return affirmative(current)&&(!Object.hasOwn(current,'localNamesOnly')||current.localNamesOnly===false)
+    },
+    get nameSaveError(){return nameError},
+    setLocalNamesOnly(next){
+      if(typeof next?.localNamesOnly!=='boolean'||!writable||reader||blocked||retired||resetFailed)return false
+      if(next.localNamesOnly)namesHeld=true
+      const success=savePreferences(next,true)
+      if(!success)nameError=unconfirmed?'unconfirmed':next.localNamesOnly?'session':'protected'
+      return success
     },
     grantOnline(){
       if(retired||reader||resetFailed)return false
@@ -179,7 +229,7 @@ export function workspace(store,writable=true,competing=false) {
     get resetFailed(){return resetFailed},
     protectsName:query=>localTerm(saved,query),
     // The former grantee must never write into a successor's storage.
-    retire(){retired=true;writable=false},
+    retire(){retired=true;writable=false;unconfirmed=null},
     get retired(){return retired},
     get settingsBlocked(){return blocked},
     key:(id,p)=>id+':'+identity(p),
@@ -187,12 +237,7 @@ export function workspace(store,writable=true,competing=false) {
     write(k,v) {
       if (!writable || !store || resetFailed || k==='online') return false
       try {
-        if(k==='settings'){
-          if(active&&!recorded())return false
-          if(blocked||!base.write(k,v))return false
-          remember(v)
-          return true
-        }
+        if(k==='settings')return savePreferences(v)
         const size=JSON.stringify(v).length*2
         if (size>1048576) return false
         const entries=keys().filter(x=>x!==k).map(key=>({key,bytes:store.getItem(prefix+key).length*2,when:base.read(key)?.retrieved||0})).sort((a,b)=>a.when-b.when)
@@ -214,7 +259,9 @@ export function workspace(store,writable=true,competing=false) {
         for(const k of list)if(k!=='settings')store.removeItem(prefix+k)
         if(all){
           if(list.includes('settings'))store.removeItem(prefix+'settings')
-          blocked=resetFailed=false
+          namesHeld=blocked=resetFailed=false
+          nameError=''
+          unconfirmed=null
           remember(null)
         }
         return true
