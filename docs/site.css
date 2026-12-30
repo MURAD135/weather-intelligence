@@ -56,7 +56,22 @@ h1{font-size:clamp(1.55rem,2.1vw,2.08rem);font-weight:830}
 .slim bdi{font-weight:720;color:var(--ink)}
 .dash{color:var(--muted)}
 .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;min-height:58vh;text-align:center;color:var(--sub)}
-#retry{background:var(--bright);color:#fff}
+#progress{font-size:1.05rem;font-weight:650;color:var(--ink);line-height:1.75;max-width:28rem;text-wrap:balance}
+#progress:focus-visible{border-radius:10px}
+#transfer{width:min(100%,22rem);padding-block:4px}
+.transfer-label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.9rem;font-weight:640}
+#checked-count{font-variant-numeric:tabular-nums;color:var(--blue);font-weight:740}
+#transfer-meter{display:block;appearance:none;width:100%;height:9px;margin-top:10px;border:0;border-radius:6px;overflow:hidden;background-color:var(--line);accent-color:var(--blue)}
+#transfer-meter::-webkit-progress-bar{background-color:var(--line)}
+#transfer-meter::-webkit-progress-value{background-color:var(--blue);border-radius:6px}
+#transfer-meter::-moz-progress-bar{background-color:var(--blue);border-radius:6px}
+@media(forced-colors:active){#transfer-meter{appearance:auto}}
+.retry-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.retry-actions:not(:has(button:not([hidden]))){display:none}
+#resume,#resume[hidden]+#retry{background:var(--bright);color:white;padding-inline:20px}
+#resume:hover,#resume[hidden]+#retry:hover{background:#114ea8}
+#resume:active,#resume[hidden]+#retry:active{background:#0c408c}
+#resume:not([hidden])+#retry{color:var(--blue)}
 #fallback{max-width:32rem;margin-inline:10px}
 #reload-atlas{min-height:44px;color:var(--blue);font-weight:680;padding:10px 16px}
 #reload-atlas:hover{background:var(--tint)}

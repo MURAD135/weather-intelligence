@@ -39,15 +39,25 @@
       <div class="heading"><h1 data-i="title">أطلس الطقس</h1><span class="pill" data-i="sample">عينة تجريبية مؤرّخة</span></div>
       <button type="button" id="source" class="slim" data-open="method"><span data-ico="layers"></span><bdi dir="ltr">NOAA GFS · 0.25°</bdi><span class="dash">/</span><span id="model-run"></span><span data-ico="info"></span></button>
     </div>
-    <section class="loading" id="loading" role="status">
+    <section class="loading" id="loading" aria-labelledby="progress">
       <div class="spinner" aria-hidden="true"></div>
-      <div id="progress" data-i="loading">جارٍ التحقق من ملفات النموذج…</div>
+      <div id="progress" role="status" aria-atomic="true" tabindex="-1">جارٍ تحميل العيّنة وفحصها…</div>
+      <div id="transfer" hidden>
+        <div class="transfer-label">
+          <label for="transfer-meter" data-i="checked">الأجزاء التي اجتازت الفحص</label>
+          <bdi id="checked-count" dir="ltr" aria-hidden="true"></bdi>
+        </div>
+        <progress id="transfer-meter" max="13" value="0"></progress>
+      </div>
       <noscript>يلزم تشغيل JavaScript لعرض الخريطة. Enable JavaScript to explore this sample.</noscript>
       <div id="fallback">
         <p id="module-failure" hidden>تعذّر تحميل الواجهة. تحقّق من الاتصال ثم أعد المحاولة.<br><span lang="en" dir="ltr">The atlas interface could not load. Check your connection and try again.</span></p>
         <a id="reload-atlas" href="./">إعادة تحميل الأطلس · <span lang="en" dir="ltr">Reload atlas</span></a>
       </div>
-      <button id="retry" type="button" hidden data-i="retry">أعد المحاولة</button>
+      <div class="retry-actions">
+        <button id="resume" type="button" hidden data-i="resume">متابعة التنزيل</button>
+        <button id="retry" type="button" hidden>أعد المحاولة</button>
+      </div>
     </section>
     <section id="workspace" hidden>
       <div class="phone-place">

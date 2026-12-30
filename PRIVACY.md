@@ -6,6 +6,8 @@
 
 يحمّل [الأطلس](https://murad135.github.io/weather-intelligence/) ملفات ثابتة من GitHub Pages تشمل بيانات إقليمية، ويعالج البحث وتحديد النقطة والمقارنة محليًا. لا توجد تحليلات تطبيقية أو إعلانات أو ملفات ارتباط يضعها كود الأطلس، ولا يطلب الموقع إذن تحديد الموقع. تسجّل GitHub عناوين الإنترنت لأغراض أمنية، وقد يحتفظ المتصفح بالتاريخ والملفات المؤقتة. راجع [البيان العربي والإنجليزي](https://murad135.github.io/weather-intelligence/privacy.html).
 
+إذا انقطع تنزيل العيّنة، تحتفظ الصفحة في الذاكرة بالأجزاء المكتملة التي اجتازت الفحص. عند اختيار «متابعة التنزيل» يطلب المتصفح من GitHub بقية الملف بدءًا من موضع محدد بالبايت، من دون إرسال مدينتك أو اختياراتك. يمكنك البدء من جديد. تفقد الصفحة تقدّم التنزيل عند إعادة تحميلها.
+
 ## قبل تشغيل تطبيق Windows أو Android
 
 - **R11a10** يبدأ ببغداد عند غياب مدينة محفوظة. في الملف الجديد أو عند غياب قرار اتصال موثّق، تتوقف طلبات الطقس والبحث حتى تسمح بها. اختر «البقاء دون اتصال» لاستكشاف خريطة مؤرّخة واللقطات المتاحة. يبقى الإيقاف السابق ساريًا. تسجيل المواقع الأخيرة خيار مستقل.
@@ -24,6 +26,8 @@
 ## How the project website works
 
 The GitHub Pages site loads the same fixed regional data for all visitors. Search terms, points, comparisons, theme, units and time selection stay in page memory. The atlas implements no user account, persistence, trackers, analytics, third-party fonts, ad network, push notifications or location permission. GitHub receives normal hosting requests and [logs IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). External links follow the destination’s policies. Browsers and input methods may keep their own records. See the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+If the download stops, this page keeps complete, verified parts in memory. Choosing “Resume download” requests the rest of the same file from GitHub using a byte offset. This request includes no city or map choices. You can also start over. Reloading the page clears this progress.
 
 ## Native client data flow
 

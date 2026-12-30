@@ -1,7 +1,11 @@
 export const words={
   skip:['تخطّ إلى الأطلس','Skip to atlas'],atlas:['الأطلس','Atlas'],quality:['جودة البيانات','Data quality'],
   about:['حول المشروع','About'],title:['أطلس الطقس','Weather atlas'],sample:['عينة مؤرّخة','Dated sample'],
-  loading:['جارٍ التحقق من ملفات النموذج…','Checking model files…'],retry:['أعد المحاولة','Try again'],
+  loading:['جارٍ تحميل العيّنة وفحصها…','Downloading and checking the sample…'],retry:['أعد المحاولة','Try again'],
+  checked:['الأجزاء التي اجتازت الفحص','Verified parts'],outOf:['من','of'],
+  interrupted:['انقطع التنزيل. يمكنك المتابعة من آخر جزء مكتمل ما دمت في هذه الصفحة.','Download interrupted. You can continue from the last verified part while this page stays open.'],
+  resuming:['جارٍ إكمال التنزيل وفحص العيّنة…','Continuing the download and checking the sample…'],
+  resume:['متابعة التنزيل','Resume download'],restart:['البدء من جديد','Start over'],
   failed:['تعذّر التحقق من العيّنة. تأكّد من تاريخ الجهاز والاتصال، ثم أعد المحاولة.','The sample could not be verified. Check your device date and connection, then try again.'],
   map:['خريطة النموذج','Model field'],valid:['وقت الصلاحية','Valid time'],search:['ابحث عن مدينة','Find a city'],
   hours:['36 ساعة','36 hours'],table:['جدول القراءات','View data table'],privacy:['الخصوصية','Privacy'],

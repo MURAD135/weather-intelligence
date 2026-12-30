@@ -12,6 +12,8 @@
 
 **النسخة التجريبية تعرض توقعات مؤرشفة من دورة 14 كانون الأول 2026، الساعة 00 بالتوقيت العالمي.** لا تستخدمها لمعرفة الطقس الحالي أو لاتخاذ قرارات السلامة. لا يطلب الموقع موقع الجهاز. تبقى اختياراتك داخل الصفحة.
 
+إذا انقطع التنزيل بعد فحص جزء كامل فاختر **متابعة التنزيل** في الصفحة نفسها، أو **البدء من جديد**. لا تظهر الخريطة حتى يكتمل فحص الملف كله. يُمسح التقدّم عند إعادة تحميل الصفحة.
+
 يتضمن هذا المستودع أيضًا شفرة تطبيقي Windows وAndroid للمراجعة R11a10. عند أول تشغيل اختر «البقاء دون اتصال» لاستكشاف الخريطة المؤرخة، أو «الاتصال وعرض الطقس» لطلب توقعات الموقع المحدّد. إضافة مواقع جديدة إلى سجلّ المدن اختيارية، ويمكن مسح القائمة وحدها من الضبط. توضح [الخصوصية](PRIVACY.md) كيف تختلف اتصالاتهما بالشبكة عن الموقع. الإصدار التجريبي لم يحصل على اعتماد علمي أو تجاري.
 
 ## Explore the data
@@ -38,6 +40,8 @@ Select a city, pick a map point or use the arrow keys on the map. Add a second c
 | [android](android) | Android WebView host, local assets, native controls and haptic feedback. |
 | [science](science) | Selected public calculation and verification modules. |
 | [tools](tools) · [tests](tests) | Loopback preview, independent sample checks and repeatable offline regression tests. |
+
+If the transfer stops after a complete frame has been checked, choose **Resume download** in the same tab. **Start over** requests the full sample. Reloading the page clears progress. If the host ignores a range request, the full response is checked from the beginning. No partial weather values are displayed.
 
 This is a curated source snapshot. The local development history, device profiles, internal reports, signing material, test packages and private input archives are intentionally excluded. The tests here exercise the public tree. No app-store release or hosted live weather service accompanies it.
 

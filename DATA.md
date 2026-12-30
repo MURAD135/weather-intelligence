@@ -12,6 +12,8 @@ The Pages demonstration uses a **single archived GFS forecast**. Do not combine 
 | Sample | [Frame manifest](docs/data/archive.js) and [concatenated GRIB2 streams](docs/data/archive.bin), 2,724,862 bytes |
 | SHA-256 | `73f13099d666a64991cbe0a978a688ab903cc647a1cc4c723140975d7e5379e8` |
 
+The normal download uses one full request. After an interruption the page can retain a contiguous prefix of complete frames checked against the manifest. On request it fetches the remaining bytes of the original archive. A partial response must match the exact byte interval of the uncompressed file. The complete archive and all 13 frames are checked again before use. These checks detect errors relative to this manifest. They do not independently authenticate a compromised host.
+
 The first raw block of each bundled regional client frame is concatenated in lead order. This can be verified offline against [the client manifest](web/snapshot.js) and the files in [web](web). The fields are model outputs. City positions are approximate. The map uses a geographic plate carrée view scaled for the central latitude. Changing magnification never increases model resolution.
 
 For off-grid points the reader interpolates adjacent samples at the selected native time. Wind uses interpolated east and north components before calculating magnitude and the bearing from true north. A zero vector has no direction. Optional particle movement uses the selected vector field with accelerated time. Cloud cover uses the instantaneous product. The separate interval mean is excluded. Tick colours interpolate between adjacent legend marks with endpoint clamping. The site draws no inferred radar echoes or local safety alerts.

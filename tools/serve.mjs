@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 
 const root=fileURLToPath(new URL('../docs',import.meta.url))
 export const assets=new Set([
-  'index.html','start.js','site.css','site.js','icons.js','words.js','mark.svg',
+  'index.html','start.js','transfer.js','site.css','site.js','icons.js','words.js','mark.svg',
   'atlas.js','flow.js','map.js','grib.js','places.js','region.js',
   'data/archive.js','data/archive.bin','Vazirmatn.ttf','Vazirmatn-OFL.txt',
   'privacy.html','privacy.css'
@@ -32,6 +32,22 @@ export function createPreview(){
       const stat=await lstat(path)
       if(!stat.isFile()||stat.size>8*1024*1024||await realpath(path)!==path)return end(404)
       const bytes=await readFile(path)
+      if(file==='data/archive.bin'){
+        res.setHeader('Accept-Ranges','bytes')
+        const range=req.headers.range
+        if(range!==undefined&&req.method==='GET'){
+          const start=/^bytes=([1-9]\d{0,6})-$/.exec(range)
+          const offset=start?Number(start[1]):bytes.length
+          if(offset>=bytes.length){
+            res.setHeader('Content-Range','bytes */'+bytes.length)
+            return end(416)
+          }
+          res.writeHead(206,{'Content-Type':type['.bin'],'Content-Length':bytes.length-offset,
+            'Content-Range':'bytes '+offset+'-'+(bytes.length-1)+'/'+bytes.length})
+          res.end(bytes.subarray(offset))
+          return
+        }
+      }
       res.writeHead(200,{'Content-Type':type[extname(path)],'Content-Length':bytes.byteLength})
       res.end(req.method==='HEAD'?undefined:bytes)
     }catch{end(404)}

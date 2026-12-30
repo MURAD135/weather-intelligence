@@ -1,5 +1,6 @@
 import {dataset} from './data/archive.js'
-import {loadGrid,age,pointAt,legend,search,unit,format,deltaUnit,comparePoints,degree} from './atlas.js'
+import {createTransfer} from './transfer.js'
+import {age,pointAt,legend,search,unit,format,deltaUnit,comparePoints,degree} from './atlas.js'
 import {createMap,nudge,drawLegend,drawChart} from './map.js'
 import {places} from './places.js'
 import {words} from './words.js'
@@ -23,6 +24,8 @@ const button=(id,title)=>{
   n.setAttribute('aria-label',title)
 }
 let grid,map,current,reference,playing=0,redraw=0,failed=false,loadId=0,shown='',observer
+const transfer=createTransfer(dataset)
+let parts=0,continuing=false
 const keys=Object.keys(legend)
 const state={lang:2,k:'c',i:0,point:places[0],other:null,zoom:1,flow:false,us:false}
 const ar=()=>state.lang===2
@@ -50,7 +53,7 @@ function translate(){
     prev:'prev',next:'next',close:'close',hour:'valid','close-comparison':'remove',layers:'map'}))button(id,t(key))
   text('model-run',t('issued')+' '+stamp(dataset.run))
   $('privacy').href='./privacy.html'+(ar()?'':'#english')
-  if(failed)text('progress',t('failed'))
+  if(!grid)downloadStatus()
   theme()
 }
 function theme(){
@@ -334,6 +337,21 @@ function openPanel(key){
   const focusTarget=$('query')||$('close')
   focusTarget.focus({preventScroll:true})
 }
+function downloadStatus(){
+  const partial=failed&&parts>0
+  const total=dataset.frames.length
+  const meter=$('transfer-meter')
+  const status=failed?(partial?'interrupted':'failed'):(continuing?'resuming':'loading')
+  if($('progress').textContent!==t(status))text('progress',t(status))
+  $('transfer').hidden=failed&&!partial
+  $('resume').hidden=!partial
+  $('retry').hidden=!failed
+  text('retry',t(partial?'restart':'retry'))
+  if(meter.max!==total)meter.max=total
+  meter.value=parts
+  meter.setAttribute('aria-valuetext',parts+' '+t('outOf')+' '+total)
+  text('checked-count',parts+' / '+total)
+}
 function unavailable(){
   observer?.disconnect()
   map?.stop()
@@ -344,30 +362,43 @@ function unavailable(){
   for(const el of [$('weather-map'),$('series'),$('particles')])el.getContext('2d').clearRect(0,0,el.width,el.height)
   $('workspace').hidden=true
   $('loading').hidden=false
-  $('retry').hidden=false
+  parts=transfer.frames
   document.querySelector('.spinner').hidden=true
-  text('progress',t('failed'))
+  downloadStatus()
+  if(document.activeElement===$('progress')&&!modal.open)$(parts?'resume':'retry').focus({preventScroll:true})
   text('live','')
 }
-async function start(){
+async function start(resume=false){
+  if(transfer.busy||grid||(resume&&!transfer.verified))return
+  const manual=failed&&[$('retry'),$('resume')].includes(document.activeElement)
   failed=false
+  continuing=resume
+  parts=resume?transfer.frames:0
   const id=++loadId
-  text('progress',t('loading'))
+  if(manual)$('progress').focus({preventScroll:true})
+  downloadStatus()
   document.querySelector('.spinner').hidden=false
-  $('retry').hidden=true
   try{
-    const g=await loadGrid(dataset)
+    const g=await transfer.read(resume,state=>{
+      if(id!==loadId)return
+      if(state.restarted)continuing=false
+      parts=state.frames
+      downloadStatus()
+    })
     if(id!==loadId)return
+    const follow=document.activeElement===$('progress')
     grid=g
     map=createMap($('weather-map'),$('particles'),grid)
     $('workspace').hidden=false
     $('loading').hidden=true
     render()
+    if(!grid)return
     observer=new ResizeObserver(queue)
     observer.observe($('map-view'))
     observer.observe($('series'))
     document.fonts.ready.then(queue)
     if(modal.open&&shown==='method'){content.replaceChildren();showMethod()}
+    if(follow&&!modal.open)$('weather-map').focus({preventScroll:true})
   }catch{if(id===loadId)unavailable()}
 }
 function setup(){
@@ -393,7 +424,8 @@ function setup(){
   all('[data-locate]').forEach(n=>n.addEventListener('click',()=>openPanel(n.dataset.locate)))
   all('.scale-control').forEach(n=>n.addEventListener('click',toggleUnits))
   const click=(id,fn)=>$(id).addEventListener('click',fn)
-  click('retry',start)
+  click('resume',()=>start(true))
+  click('retry',()=>start(false))
   click('close',()=>modal.close())
   modal.addEventListener('close',()=>{if(!modal.open){shown='';content.replaceChildren();draw()}})
   click('language',()=>{state.lang=ar()?3:2;translate()})
